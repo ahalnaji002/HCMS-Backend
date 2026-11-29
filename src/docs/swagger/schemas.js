@@ -331,6 +331,9 @@
  *       properties:
  *         id:
  *           type: integer
+ *         user_id:
+ *           type: integer
+ *           description: The Patient's user account id (list only), used as receiver_id to start a conversation.
  *         full_name:
  *           type: string
  *         email:
@@ -796,6 +799,16 @@
  *               nullable: true
  *               example: '0591234567'
  *
+ *
+ *     AdminAssistanceRequest:
+ *       description: Assistance Request as the Admin sees it, with readable names.
+ *       allOf:
+ *         - $ref: '#/components/schemas/AssistanceRequest'
+ *         - type: object
+ *           properties:
+ *             patient_name: { type: string, nullable: true, example: Heba Patient }
+ *             doctor_name: { type: string, nullable: true, example: Dr. Example }
+ *             ngo_name: { type: string, nullable: true, description: Organization name once an NGO is assigned. }
  *
  *     AssistanceRequest:
  *       type: object

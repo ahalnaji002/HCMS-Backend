@@ -162,11 +162,11 @@ async function getOwnRequest(user, requestId) {
 }
 
 function listForAdmin(pagination = null) {
-  return listWithOptionalPagination(assistanceRequestModel.listAll(), pagination);
+  return listWithOptionalPagination(assistanceRequestModel.listAllForAdmin(), pagination);
 }
 
 async function getForAdmin(requestId) {
-  const assistanceRequest = await assistanceRequestModel.findById(requestId);
+  const assistanceRequest = await assistanceRequestModel.findByIdForAdmin(requestId);
 
   if (!assistanceRequest) {
     throw new AssistanceRequestNotFoundError("Assistance Request not found");
@@ -223,7 +223,7 @@ async function assignNgo(requestId, ngoId) {
       );
     }
 
-    return assigned;
+    return assistanceRequestModel.findByIdForAdmin(assigned.id, trx);
   });
 }
 

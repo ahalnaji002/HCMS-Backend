@@ -39,6 +39,35 @@ function listAll(connection = db) {
     .orderBy("id", "desc");
 }
 
+// Admin view: request columns plus the patient, doctor and NGO names, so
+// the admin can read a request without looking up ids.
+function adminViewQuery(connection) {
+  return connection("assistance_requests")
+    .leftJoin("patients", "patients.id", "assistance_requests.patient_id")
+    .leftJoin("users as patient_users", "patient_users.id", "patients.user_id")
+    .leftJoin("doctors", "doctors.id", "assistance_requests.doctor_id")
+    .leftJoin("users as doctor_users", "doctor_users.id", "doctors.user_id")
+    .leftJoin("ngos", "ngos.id", "assistance_requests.ngo_id")
+    .select(
+      ...ASSISTANCE_REQUEST_COLUMNS.map((column) => `assistance_requests.${column}`),
+      "patient_users.full_name as patient_name",
+      "doctor_users.full_name as doctor_name",
+      "ngos.organization_name as ngo_name",
+    );
+}
+
+function listAllForAdmin(connection = db) {
+  return adminViewQuery(connection)
+    .orderBy("assistance_requests.submitted_at", "desc")
+    .orderBy("assistance_requests.id", "desc");
+}
+
+function findByIdForAdmin(requestId, connection = db) {
+  return adminViewQuery(connection)
+    .where("assistance_requests.id", requestId)
+    .first();
+}
+
 function findById(requestId, connection = db) {
   return connection("assistance_requests")
     .select(ASSISTANCE_REQUEST_COLUMNS)
@@ -149,9 +178,11 @@ module.exports = {
   findById,
   findByIdAndNgoId,
   findByIdAndPatientId,
+  findByIdForAdmin,
   findByIdForUpdate,
   hasResourceAllocation,
   listAll,
+  listAllForAdmin,
   listByNgoId,
   listByPatientId,
   updateStatusConditionally,

@@ -67,6 +67,8 @@ function listActivePatientsByDoctorId(doctorId, connection = db) {
     .join("users", "users.id", "patients.user_id")
     .select(
       "patients.id",
+      // The patient's user account, used as receiver_id for messages.
+      "users.id as user_id",
       "users.full_name",
       "users.email",
       "users.phone",
@@ -93,6 +95,8 @@ function listActiveForPatient(patientId, connection = db) {
       "assignments.status",
       "assignments.assigned_at",
       "doctors.id as doctor_id",
+      // The doctor's user account, used as receiver_id for messages.
+      "users.id as doctor_user_id",
       "users.full_name as doctor_name",
       "doctors.specialization",
     )
