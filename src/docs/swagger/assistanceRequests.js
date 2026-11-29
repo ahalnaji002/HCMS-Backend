@@ -39,7 +39,7 @@
  *                     assistance_requests:
  *                       type: array
  *                       items:
- *                         $ref: '#/components/schemas/AssistanceRequest'
+ *                         $ref: '#/components/schemas/AdminAssistanceRequest'
  *                     page: { type: integer, example: 1, description: Present when the list is paged. }
  *                     limit: { type: integer, example: 20, description: Present when the list is paged. }
  *                     total: { type: integer, example: 42, description: Total items across all pages. Present when the list is paged. }
@@ -96,7 +96,7 @@
  *                   required: [assistance_request]
  *                   properties:
  *                     assistance_request:
- *                       $ref: '#/components/schemas/AssistanceRequest'
+ *                       $ref: '#/components/schemas/AdminAssistanceRequest'
  *       '400':
  *         $ref: '#/components/responses/ValidationError'
  *       '401':
@@ -176,7 +176,7 @@
  *                   required: [assistance_request]
  *                   properties:
  *                     assistance_request:
- *                       $ref: '#/components/schemas/AssistanceRequest'
+ *                       $ref: '#/components/schemas/AdminAssistanceRequest'
  *       '400':
  *         description: Validation failed or the NGO account is not eligible
  *         content:

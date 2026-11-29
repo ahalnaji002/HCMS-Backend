@@ -88,7 +88,14 @@ async function listForAssignedPatient(user, patientId) {
 
   await requireActiveAssignment(doctor.id, patientId);
 
-  const medicalRecord = await getMedicalRecordOrThrow(patientId);
+  // A newly assigned patient has no medical record yet, so there are no notes
+  // either. An empty list (not 404) lets the doctor's patient file open and
+  // the first record be created. Writing a note still requires a record.
+  const medicalRecord = await medicalRecordModel.findByPatientId(patientId);
+
+  if (!medicalRecord) {
+    return [];
+  }
 
   return medicalNoteModel.listByMedicalRecordAndDoctor(
     medicalRecord.id,

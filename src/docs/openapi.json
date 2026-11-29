@@ -663,6 +663,10 @@
           "id": {
             "type": "integer"
           },
+          "user_id": {
+            "type": "integer",
+            "description": "The Patient's user account id (list only), used as receiver_id to start a conversation."
+          },
           "full_name": {
             "type": "string"
           },
@@ -1331,6 +1335,34 @@
                 "type": "string",
                 "nullable": true,
                 "example": "0591234567"
+              }
+            }
+          }
+        ]
+      },
+      "AdminAssistanceRequest": {
+        "description": "Assistance Request as the Admin sees it, with readable names.",
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/AssistanceRequest"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "patient_name": {
+                "type": "string",
+                "nullable": true,
+                "example": "Heba Patient"
+              },
+              "doctor_name": {
+                "type": "string",
+                "nullable": true,
+                "example": "Dr. Example"
+              },
+              "ngo_name": {
+                "type": "string",
+                "nullable": true,
+                "description": "Organization name once an NGO is assigned."
               }
             }
           }
@@ -5073,6 +5105,12 @@
                                 "type": "integer",
                                 "format": "int64",
                                 "example": 4
+                              },
+                              "doctor_user_id": {
+                                "type": "integer",
+                                "format": "int64",
+                                "description": "The Doctor's user account id, used as receiver_id to start a conversation.",
+                                "example": 9
                               },
                               "doctor_name": {
                                 "type": "string",
@@ -11012,7 +11050,7 @@
           "Doctor Medical Records"
         ],
         "summary": "List Medical Notes written by the Doctor",
-        "description": "Returns notes authored by the authenticated Doctor for the Patient's record. Requires an ACTIVE assignment and an existing Medical Record.",
+        "description": "Returns notes authored by the authenticated Doctor for the Patient's record. Requires an ACTIVE assignment. Before the Patient has a Medical Record the list is empty (writing a note still requires a record).",
         "operationId": "listAssignedPatientMedicalNotes",
         "security": [
           {
@@ -11079,7 +11117,7 @@
             }
           },
           "404": {
-            "description": "Patient, Doctor profile, or Medical Record not found",
+            "description": "Patient or Doctor profile not found",
             "content": {
               "application/json": {
                 "schema": {
@@ -11804,7 +11842,7 @@
                         "assistance_requests": {
                           "type": "array",
                           "items": {
-                            "$ref": "#/components/schemas/AssistanceRequest"
+                            "$ref": "#/components/schemas/AdminAssistanceRequest"
                           }
                         },
                         "page": {
@@ -11906,7 +11944,7 @@
                       ],
                       "properties": {
                         "assistance_request": {
-                          "$ref": "#/components/schemas/AssistanceRequest"
+                          "$ref": "#/components/schemas/AdminAssistanceRequest"
                         }
                       }
                     }
@@ -12025,7 +12063,7 @@
                       ],
                       "properties": {
                         "assistance_request": {
-                          "$ref": "#/components/schemas/AssistanceRequest"
+                          "$ref": "#/components/schemas/AdminAssistanceRequest"
                         }
                       }
                     }

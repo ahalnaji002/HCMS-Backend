@@ -235,16 +235,24 @@ test("assigned doctor cannot create a note without a medical record", async () =
   assert.equal(notes.length, 0);
 });
 
-test("assigned doctor gets 404 when listing notes without a medical record", async () => {
+test("assigned doctor gets an empty notes list before a medical record exists", async () => {
+  // A newly assigned patient has no record yet; the doctor's patient file must
+  // still open so the first record can be created (pre-release INT-02).
   await insertActiveAssignment();
 
   const response = await request(app)
     .get(`/api/doctor/patients/${users.patientProfile.id}/medical-notes`)
     .set("Authorization", `Bearer ${tokenFor(users.doctor)}`);
 
-  assert.equal(response.status, 404);
-  assert.equal(response.body.success, false);
-  assert.equal(response.body.message, "Medical Record not found");
+  assert.equal(response.status, 200);
+  assert.deepEqual(response.body.data.medical_notes, []);
+
+  const write = await request(app)
+    .post(`/api/doctor/patients/${users.patientProfile.id}/medical-notes`)
+    .set("Authorization", `Bearer ${tokenFor(users.doctor)}`)
+    .send({ note: "Note before any record" });
+  assert.equal(write.status, 404);
+  assert.equal(write.body.message, "Medical Record not found");
 });
 
 test("assigned doctor gets an empty medical notes list when they have no notes", async () => {

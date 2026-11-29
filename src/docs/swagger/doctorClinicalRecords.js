@@ -199,7 +199,7 @@
  *   get:
  *     tags: [Doctor Medical Records]
  *     summary: List Medical Notes written by the Doctor
- *     description: Returns notes authored by the authenticated Doctor for the Patient's record. Requires an ACTIVE assignment and an existing Medical Record.
+ *     description: Returns notes authored by the authenticated Doctor for the Patient's record. Requires an ACTIVE assignment. Before the Patient has a Medical Record the list is empty (writing a note still requires a record).
  *     operationId: listAssignedPatientMedicalNotes
  *     security: [{ bearerAuth: [] }]
  *     parameters:
@@ -231,7 +231,7 @@
  *           application/json:
  *             schema: { $ref: '#/components/schemas/ErrorResponse' }
  *       '404':
- *         description: Patient, Doctor profile, or Medical Record not found
+ *         description: Patient or Doctor profile not found
  *         content:
  *           application/json:
  *             schema: { $ref: '#/components/schemas/ErrorResponse' }

@@ -56,6 +56,11 @@
  *                             type: integer
  *                             format: int64
  *                             example: 4
+ *                           doctor_user_id:
+ *                             type: integer
+ *                             format: int64
+ *                             description: The Doctor's user account id, used as receiver_id to start a conversation.
+ *                             example: 9
  *                           doctor_name:
  *                             type: string
  *                             example: Dr. Example

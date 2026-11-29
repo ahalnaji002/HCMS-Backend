@@ -3474,7 +3474,7 @@
                     }
                   ]
                 },
-                "description": "Returns notes authored by the authenticated Doctor for the Patient's record. Requires an ACTIVE assignment and an existing Medical Record.\n\noperationId: listAssignedPatientMedicalNotes"
+                "description": "Returns notes authored by the authenticated Doctor for the Patient's record. Requires an ACTIVE assignment. Before the Patient has a Medical Record the list is empty (writing a note still requires a record).\n\noperationId: listAssignedPatientMedicalNotes"
               },
               "event": [
                 {

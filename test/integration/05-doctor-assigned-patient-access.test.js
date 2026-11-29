@@ -75,10 +75,13 @@ test("assigned-patient list returns only approved safe patient fields", async ()
     "id",
     "phone",
     "role",
+    "user_id",
   ]);
   assert.equal(response.body.data.patients[0].date_of_birth, "2000-01-15");
   assert.equal(response.body.data.patients[0].password_hash, undefined);
-  assert.equal(response.body.data.patients[0].user_id, undefined);
+  // The patient's user id is the receiver_id the doctor needs to start a
+  // conversation (pre-release INT-03).
+  assert.equal(response.body.data.patients[0].user_id, users.patient.id);
 });
 
 test("GET assigned patient detail rejects unauthenticated requests", async () => {
