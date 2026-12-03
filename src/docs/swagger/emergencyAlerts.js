@@ -39,7 +39,7 @@
  *                     emergency_alerts:
  *                       type: array
  *                       items:
- *                         $ref: '#/components/schemas/EmergencyAlert'
+ *                         $ref: '#/components/schemas/AdminEmergencyAlert'
  *                     page: { type: integer, example: 1, description: Present when the list is paged. }
  *                     limit: { type: integer, example: 20, description: Present when the list is paged. }
  *                     total: { type: integer, example: 42, description: Total items across all pages. Present when the list is paged. }
@@ -96,7 +96,7 @@
  *                   required: [emergency_alert]
  *                   properties:
  *                     emergency_alert:
- *                       $ref: '#/components/schemas/EmergencyAlert'
+ *                       $ref: '#/components/schemas/AdminEmergencyAlert'
  *       '400':
  *         $ref: '#/components/responses/ValidationError'
  *       '401':
@@ -179,7 +179,7 @@
  *                   required: [emergency_alert]
  *                   properties:
  *                     emergency_alert:
- *                       $ref: '#/components/schemas/EmergencyAlert'
+ *                       $ref: '#/components/schemas/AdminEmergencyAlert'
  *       '400':
  *         description: >
  *           Request validation failed or the selected Doctor is not eligible

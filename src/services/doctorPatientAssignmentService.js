@@ -7,6 +7,7 @@ const patientIntakeModel = require("../models/patientIntakeModel");
 const { ConflictError, NotFoundError } = require("../utils/apiErrors");
 const { listWithOptionalPagination } = require("../utils/pagination");
 const { recordActorEvent } = require("./activityLogService");
+const notificationService = require("./notificationService");
 
 class DoctorNotFoundError extends NotFoundError {
   constructor() {
@@ -264,6 +265,10 @@ async function createDoctorPatientAssignment(input, actor = null) {
     if (intake.status !== "DOCTOR_ASSIGNED") {
       await patientIntakeModel.markDoctorAssigned(patient.id, trx);
     }
+    await notificationService.notifyPatientCareDoctorAssigned(
+      assignment.id,
+      trx,
+    );
     await recordActorEvent(
       actor,
       "CREATE_DOCTOR_PATIENT_ASSIGNMENT",

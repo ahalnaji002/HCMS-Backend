@@ -117,7 +117,7 @@
  *                     items:
  *                       type: array
  *                       items:
- *                         $ref: '#/components/schemas/ActivityLog'
+ *                         $ref: '#/components/schemas/ActivityLogListItem'
  *                     page:
  *                       type: integer
  *                       example: 1
