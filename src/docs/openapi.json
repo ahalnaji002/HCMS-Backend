@@ -873,6 +873,8 @@
               "ASSISTANCE_REQUEST",
               "DOCTOR_PATIENT_ASSIGNMENT",
               "EMERGENCY_ALERT",
+              "JOIN_REQUEST",
+              "PATIENT_INTAKE",
               "REMINDER",
               "TREATMENT_PLAN"
             ]
@@ -884,6 +886,12 @@
               "EMERGENCY_ALERT_ASSIGNED",
               "EMERGENCY_ALERT_DOCTOR_ASSIGNED",
               "CARE_DOCTOR_ASSIGNED",
+              "CARE_PATIENT_ASSIGNED",
+              "ASSISTANCE_REQUEST_ASSIGNED_TO_NGO",
+              "ADMIN_EMERGENCY_ALERT_CREATED",
+              "ADMIN_PATIENT_INTAKE_SUBMITTED",
+              "ADMIN_JOIN_REQUEST_CREATED",
+              "ADMIN_ASSISTANCE_REQUEST_CREATED",
               "EMERGENCY_ALERT_STATUS_CHANGED",
               "TREATMENT_PLAN_UPDATED",
               "ASSISTANCE_REQUEST_STATUS_CHANGED",
@@ -907,6 +915,8 @@
               "ASSISTANCE_REQUEST",
               "DOCTOR_PATIENT_ASSIGNMENT",
               "EMERGENCY_ALERT",
+              "JOIN_REQUEST",
+              "PATIENT_INTAKE",
               "REMINDER",
               "TREATMENT_PLAN"
             ]

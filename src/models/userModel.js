@@ -151,7 +151,16 @@ async function countActiveAdminsForUpdate(connection) {
   return rows.length;
 }
 
+// Recipients of administrator notifications.
+function listActiveAdminIds(connection = db) {
+  return connection("users")
+    .where({ role: "ADMIN", account_status: "ACTIVE" })
+    .orderBy("id", "asc")
+    .pluck("id");
+}
+
 module.exports = {
+  listActiveAdminIds,
   listForAdmin,
   countActiveAdminsForUpdate,
   findById,

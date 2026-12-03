@@ -269,6 +269,10 @@ async function createDoctorPatientAssignment(input, actor = null) {
       assignment.id,
       trx,
     );
+    await notificationService.notifyDoctorCarePatientAssigned(
+      assignment.id,
+      trx,
+    );
     await recordActorEvent(
       actor,
       "CREATE_DOCTOR_PATIENT_ASSIGNMENT",

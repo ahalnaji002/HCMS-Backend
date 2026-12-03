@@ -54,8 +54,21 @@ async function getPatientProfileOrThrow(userId) {
   return patient;
 }
 
+// The alert and the administrators' notifications are saved together.
+function createAlertAndNotifyAdmins(alert) {
+  return db.transaction(async (trx) => {
+    const created = await emergencyAlertModel.create(alert, trx);
+    await notificationService.notifyAdmins(
+      "ADMIN_EMERGENCY_ALERT_CREATED",
+      created.id,
+      trx,
+    );
+    return created;
+  });
+}
+
 async function createPublicAlert(alertData) {
-  return emergencyAlertModel.create({
+  return createAlertAndNotifyAdmins({
     patient_id: null,
     phone: alertData.phone,
     location: alertData.location ?? null,
@@ -68,7 +81,7 @@ async function createPublicAlert(alertData) {
 async function createPatientAlert(user, alertData) {
   const patient = await getPatientProfileOrThrow(user.id);
 
-  return emergencyAlertModel.create({
+  return createAlertAndNotifyAdmins({
     patient_id: patient.id,
     phone: alertData.phone,
     location: alertData.location ?? null,

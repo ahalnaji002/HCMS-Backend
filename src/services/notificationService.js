@@ -2,6 +2,10 @@ const assistanceRequestModel = require("../models/assistanceRequestModel");
 const doctorModel = require("../models/doctorModel");
 const doctorPatientAssignmentModel = require("../models/doctorPatientAssignmentModel");
 const emergencyAlertModel = require("../models/emergencyAlertModel");
+const joinRequestModel = require("../models/joinRequestModel");
+const ngoModel = require("../models/ngoModel");
+const patientIntakeModel = require("../models/patientIntakeModel");
+const userModel = require("../models/userModel");
 const notificationModel = require("../models/notificationModel");
 const patientModel = require("../models/patientModel");
 const reminderModel = require("../models/reminderModel");
@@ -15,6 +19,8 @@ const ALLOWED_REFERENCE_TYPES = new Set([
   "ASSISTANCE_REQUEST",
   "DOCTOR_PATIENT_ASSIGNMENT",
   "EMERGENCY_ALERT",
+  "JOIN_REQUEST",
+  "PATIENT_INTAKE",
   "REMINDER",
   "TREATMENT_PLAN",
 ]);
@@ -91,6 +97,8 @@ async function validateReference(referenceType, referenceId, connection = db) {
     ASSISTANCE_REQUEST: assistanceRequestModel,
     DOCTOR_PATIENT_ASSIGNMENT: doctorPatientAssignmentModel,
     EMERGENCY_ALERT: emergencyAlertModel,
+    JOIN_REQUEST: joinRequestModel,
+    PATIENT_INTAKE: patientIntakeModel,
     REMINDER: reminderModel,
     TREATMENT_PLAN: treatmentPlanModel,
   };
@@ -227,6 +235,126 @@ async function notifyPatientEmergencyDoctorAssigned(alertId, connection) {
     },
     connection,
   );
+}
+
+// Tells the Doctor that a Patient was assigned to her care list.
+async function notifyDoctorCarePatientAssigned(assignmentId, connection) {
+  const assignment = await validateReference(
+    "DOCTOR_PATIENT_ASSIGNMENT",
+    assignmentId,
+    connection,
+  );
+  const doctor = await doctorModel.findById(assignment.doctor_id, connection);
+
+  if (!doctor) {
+    throw new NotificationNotFoundError("Assignment Doctor not found");
+  }
+
+  return createInternalNotification(
+    {
+      user_id: doctor.user_id,
+      title: "New patient assigned to you",
+      message: `A new patient has been assigned to you (assignment #${assignment.id}).`,
+      type: "DOCTOR_PATIENT_ASSIGNMENT",
+      event: "CARE_PATIENT_ASSIGNED",
+      reference_type: "DOCTOR_PATIENT_ASSIGNMENT",
+      reference_id: assignment.id,
+    },
+    connection,
+  );
+}
+
+// Tells the NGO that the administration handed it an Assistance Request.
+async function notifyNgoAssistanceRequestAssigned(requestId, connection) {
+  const assistanceRequest = await validateReference(
+    "ASSISTANCE_REQUEST",
+    requestId,
+    connection,
+  );
+
+  if (!assistanceRequest.ngo_id) {
+    throw new NotificationValidationError(
+      "Assistance Request is not assigned to an NGO",
+    );
+  }
+
+  const ngo = await ngoModel.findById(assistanceRequest.ngo_id, connection);
+
+  if (!ngo) {
+    throw new NotificationNotFoundError("Assigned NGO not found");
+  }
+
+  return createInternalNotification(
+    {
+      user_id: ngo.user_id,
+      title: "Assistance Request assigned",
+      message: `Assistance Request #${assistanceRequest.id} has been assigned to your organization.`,
+      type: "ASSISTANCE_REQUEST",
+      event: "ASSISTANCE_REQUEST_ASSIGNED_TO_NGO",
+      reference_type: "ASSISTANCE_REQUEST",
+      reference_id: assistanceRequest.id,
+    },
+    connection,
+  );
+}
+
+// Work waiting for the administration: one notification per active Admin.
+const ADMIN_EVENTS = Object.freeze({
+  ADMIN_EMERGENCY_ALERT_CREATED: {
+    referenceType: "EMERGENCY_ALERT",
+    title: "New Emergency Alert",
+    message: (id) => `Emergency Alert #${id} is waiting for a Doctor.`,
+  },
+  ADMIN_PATIENT_INTAKE_SUBMITTED: {
+    referenceType: "PATIENT_INTAKE",
+    title: "New patient intake",
+    message: (id) => `Patient intake #${id} is waiting for review.`,
+  },
+  ADMIN_JOIN_REQUEST_CREATED: {
+    referenceType: "JOIN_REQUEST",
+    title: "New Join Request",
+    message: (id) => `Join Request #${id} is waiting for review.`,
+  },
+  ADMIN_ASSISTANCE_REQUEST_CREATED: {
+    referenceType: "ASSISTANCE_REQUEST",
+    title: "New Assistance Request",
+    message: (id) => `Assistance Request #${id} is waiting for an NGO.`,
+  },
+});
+
+async function notifyAdmins(event, referenceId, connection) {
+  const definition = ADMIN_EVENTS[event];
+
+  if (!definition) {
+    throw new NotificationValidationError("Unsupported administrator notification");
+  }
+
+  const reference = await validateReference(
+    definition.referenceType,
+    referenceId,
+    connection,
+  );
+  const adminIds = await userModel.listActiveAdminIds(connection);
+  const created = [];
+
+  for (const adminId of adminIds) {
+    created.push(
+      await createInternalNotification(
+        {
+          user_id: adminId,
+          title: definition.title,
+          message: definition.message(reference.id),
+          type: definition.referenceType,
+          event,
+          reference_type: definition.referenceType,
+          reference_id: reference.id,
+        },
+        connection,
+      ),
+    );
+  }
+
+  return created;
 }
 
 // Tells a Patient that a Doctor now follows her care.
@@ -464,7 +592,11 @@ module.exports = {
   listOwnNotifications,
   markAllOwnNotificationsRead,
   markOwnNotificationRead,
+  ADMIN_EVENTS,
+  notifyAdmins,
   notifyAssistanceRequestStatusChanged,
+  notifyDoctorCarePatientAssigned,
+  notifyNgoAssistanceRequestAssigned,
   notifyEmergencyAlertAssigned,
   notifyEmergencyAlertStatusChanged,
   notifyPatientCareDoctorAssigned,

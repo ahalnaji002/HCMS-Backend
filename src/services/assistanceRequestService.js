@@ -137,6 +137,11 @@ async function createForAssignedPatient(
       },
       trx,
     );
+    await notificationService.notifyAdmins(
+      "ADMIN_ASSISTANCE_REQUEST_CREATED",
+      assistanceRequest.id,
+      trx,
+    );
     return assistanceRequest;
   });
 }
@@ -222,6 +227,11 @@ async function assignNgo(requestId, ngoId) {
         "Assistance Request is not available for assignment",
       );
     }
+
+    await notificationService.notifyNgoAssistanceRequestAssigned(
+      assigned.id,
+      trx,
+    );
 
     return assistanceRequestModel.findByIdForAdmin(assigned.id, trx);
   });
