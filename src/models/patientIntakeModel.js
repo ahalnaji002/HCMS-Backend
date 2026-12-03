@@ -24,6 +24,10 @@ function findByPatientIdForUpdate(patientId, connection) {
     .first();
 }
 
+function findById(id, connection = db) {
+  return connection("patient_intakes").where({ id }).first();
+}
+
 function findByIdForUpdate(id, connection) {
   return connection("patient_intakes").where({ id }).forUpdate().first();
 }
@@ -83,6 +87,7 @@ async function markDoctorAssigned(patientId, connection = db) {
 }
 
 module.exports = {
+  findById,
   create,
   findByIdForUpdate,
   findByPatientId,

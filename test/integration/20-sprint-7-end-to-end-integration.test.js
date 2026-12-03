@@ -145,11 +145,13 @@ test("registered Patient Emergency Alert completes its cross-role end-to-end wor
   const allNotifications = await db("notifications")
     .where({ reference_type: "EMERGENCY_ALERT", reference_id: alertId })
     .orderBy("id", "asc");
-  assert.equal(allNotifications.length, 4);
+  // The admin hears about the new alert first, then doctor and patient.
+  assert.equal(allNotifications.length, 5);
   assert.deepEqual(
     allNotifications.map((notification) => String(notification.user_id)),
-    [users.doctor.id, users.patient.id, users.patient.id, users.patient.id].map(String),
+    [users.admin.id, users.doctor.id, users.patient.id, users.patient.id, users.patient.id].map(String),
   );
+  assert.equal(allNotifications[0].event, "ADMIN_EMERGENCY_ALERT_CREATED");
   assert.ok(
     allNotifications.every(
       (notification) =>
@@ -323,7 +325,16 @@ test("Assistance Request and Resource Allocation complete one cross-role end-to-
       reference_id: assistanceRequestId,
     })
     .orderBy("id", "asc");
-  assert.equal(notifications.length, 6);
+  // Admin on creation, NGO on assignment, then patient and doctor on each
+  // status change.
+  assert.equal(notifications.length, 8);
+  assert.deepEqual(
+    notifications.slice(0, 2).map((notification) => [notification.event, String(notification.user_id)]),
+    [
+      ["ADMIN_ASSISTANCE_REQUEST_CREATED", String(users.admin.id)],
+      ["ASSISTANCE_REQUEST_ASSIGNED_TO_NGO", String(users.ngo.id)],
+    ],
+  );
   for (const status of ["UNDER_REVIEW", "APPROVED", "COMPLETED"]) {
     const matching = notifications.filter(
       (notification) =>
@@ -416,10 +427,18 @@ test("Visitor Emergency Alert completes without fabricated Patient status Notifi
   assert.ok(storedAlert.responded_at);
   assert.ok(storedAlert.resolved_at);
 
-  const notifications = await db("notifications").where({
-    reference_type: "EMERGENCY_ALERT",
-    reference_id: alertId,
-  });
+  const notifications = await db("notifications")
+    .where({
+      reference_type: "EMERGENCY_ALERT",
+      reference_id: alertId,
+    })
+    .whereNot({ event: "ADMIN_EMERGENCY_ALERT_CREATED" });
+  // No patient notifications for a visitor; only the doctor (plus the admin's
+  // "new alert" notification, checked separately).
+  assert.equal(
+    (await db("notifications").where({ reference_id: alertId, event: "ADMIN_EMERGENCY_ALERT_CREATED" })).length,
+    1,
+  );
   assert.equal(notifications.length, 1);
   assert.equal(notifications[0].user_id, users.doctor.id);
   assert.equal(notifications[0].type, "EMERGENCY_ALERT");

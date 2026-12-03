@@ -1,4 +1,5 @@
 const bcrypt = require("bcryptjs");
+const notificationService = require("./notificationService");
 
 const db = require("../config/database");
 const doctorModel = require("../models/doctorModel");
@@ -80,6 +81,11 @@ async function registerDoctor(registration) {
           user_id: user.id,
           request_type: "DOCTOR",
         },
+        trx
+      );
+      await notificationService.notifyAdmins(
+        "ADMIN_JOIN_REQUEST_CREATED",
+        joinRequest.id,
         trx
       );
 

@@ -1,4 +1,5 @@
 const db = require("../config/database");
+const notificationService = require("./notificationService");
 const doctorModel = require("../models/doctorModel");
 const doctorPatientAssignmentModel = require("../models/doctorPatientAssignmentModel");
 const patientIntakeModel = require("../models/patientIntakeModel");
@@ -69,7 +70,13 @@ async function submitOwnIntake(user, intakeData) {
     }
 
     try {
-      return await patientIntakeModel.create(patient.id, intakeData, trx);
+      const intake = await patientIntakeModel.create(patient.id, intakeData, trx);
+      await notificationService.notifyAdmins(
+        "ADMIN_PATIENT_INTAKE_SUBMITTED",
+        intake.id,
+        trx,
+      );
+      return intake;
     } catch (error) {
       if (error.code === "ER_DUP_ENTRY") {
         throw new PatientIntakeConflictError(
