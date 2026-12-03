@@ -116,7 +116,17 @@ async function markReadByIdAndReceiverId(
   return findById(messageId, connection);
 }
 
+async function countUnreadFromSender(receiverId, senderId, connection = db) {
+  const result = await connection("messages")
+    .where({ receiver_id: receiverId, sender_id: senderId, is_read: false })
+    .count({ count: "id" })
+    .first();
+
+  return Number(result.count);
+}
+
 module.exports = {
+  countUnreadFromSender,
   create,
   findById,
   listBetweenUsers,

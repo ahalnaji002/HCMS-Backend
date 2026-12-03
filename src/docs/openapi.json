@@ -871,6 +871,7 @@
             "type": "string",
             "enum": [
               "ASSISTANCE_REQUEST",
+              "CONVERSATION",
               "DOCTOR_PATIENT_ASSIGNMENT",
               "EMERGENCY_ALERT",
               "JOIN_REQUEST",
@@ -896,6 +897,7 @@
               "TREATMENT_PLAN_UPDATED",
               "ASSISTANCE_REQUEST_STATUS_CHANGED",
               "REMINDER_DUE",
+              "NEW_MESSAGE",
               null
             ],
             "description": "What happened. Null only for rows the back-fill could not match."
@@ -913,6 +915,7 @@
             "type": "string",
             "enum": [
               "ASSISTANCE_REQUEST",
+              "CONVERSATION",
               "DOCTOR_PATIENT_ASSIGNMENT",
               "EMERGENCY_ALERT",
               "JOIN_REQUEST",

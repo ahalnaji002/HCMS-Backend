@@ -17,6 +17,7 @@ const { paginateQuery, paginationMeta } = require("../utils/pagination");
 const UNSIGNED_BIGINT_MAX = 18446744073709551615n;
 const ALLOWED_REFERENCE_TYPES = new Set([
   "ASSISTANCE_REQUEST",
+  "CONVERSATION",
   "DOCTOR_PATIENT_ASSIGNMENT",
   "EMERGENCY_ALERT",
   "JOIN_REQUEST",
@@ -95,6 +96,8 @@ async function validateReference(referenceType, referenceId, connection = db) {
   const normalizedId = normalizePositiveId(referenceId, "reference_id");
   const modelByType = {
     ASSISTANCE_REQUEST: assistanceRequestModel,
+    // A conversation is named by the other participant (the sender).
+    CONVERSATION: userModel,
     DOCTOR_PATIENT_ASSIGNMENT: doctorPatientAssignmentModel,
     EMERGENCY_ALERT: emergencyAlertModel,
     JOIN_REQUEST: joinRequestModel,
@@ -551,6 +554,57 @@ async function notifyReminderDue(reminderId, userId, connection) {
   );
 }
 
+// Tells the receiver that a message arrived. One unread notification per
+// conversation: while one is waiting, later messages from the same sender only
+// move it back to the top. The message text is never copied into it.
+async function notifyNewMessage(message, connection) {
+  const sender = await validateReference(
+    "CONVERSATION",
+    message.sender_id,
+    connection,
+  );
+  const waiting = await notificationModel.findUnreadByUserAndReference(
+    message.receiver_id,
+    "NEW_MESSAGE",
+    "CONVERSATION",
+    sender.id,
+    connection,
+  );
+
+  if (waiting) {
+    return notificationModel.touchByIdAndUserId(
+      waiting.id,
+      message.receiver_id,
+      connection,
+    );
+  }
+
+  return createInternalNotification(
+    {
+      user_id: message.receiver_id,
+      title: "New message",
+      message: `You have a new message from ${sender.full_name}.`,
+      type: "CONVERSATION",
+      event: "NEW_MESSAGE",
+      reference_type: "CONVERSATION",
+      reference_id: sender.id,
+    },
+    connection,
+  );
+}
+
+// Once the receiver has read every message from a sender, the conversation's
+// notification is read too.
+async function markConversationNotificationsRead(receiverId, senderId, connection = db) {
+  return notificationModel.markReadByUserAndReference(
+    receiverId,
+    "NEW_MESSAGE",
+    "CONVERSATION",
+    senderId,
+    connection,
+  );
+}
+
 async function listOwnNotifications(user, pagination) {
   const { items, total } = await paginateQuery(
     notificationModel.listByUserId(user.id),
@@ -598,6 +652,8 @@ module.exports = {
   notifyDoctorCarePatientAssigned,
   notifyNgoAssistanceRequestAssigned,
   notifyEmergencyAlertAssigned,
+  markConversationNotificationsRead,
+  notifyNewMessage,
   notifyEmergencyAlertStatusChanged,
   notifyPatientCareDoctorAssigned,
   notifyPatientEmergencyDoctorAssigned,
