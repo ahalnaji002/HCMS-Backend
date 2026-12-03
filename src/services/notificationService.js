@@ -1,5 +1,6 @@
 const assistanceRequestModel = require("../models/assistanceRequestModel");
 const doctorModel = require("../models/doctorModel");
+const doctorPatientAssignmentModel = require("../models/doctorPatientAssignmentModel");
 const emergencyAlertModel = require("../models/emergencyAlertModel");
 const notificationModel = require("../models/notificationModel");
 const patientModel = require("../models/patientModel");
@@ -12,6 +13,7 @@ const { paginateQuery, paginationMeta } = require("../utils/pagination");
 const UNSIGNED_BIGINT_MAX = 18446744073709551615n;
 const ALLOWED_REFERENCE_TYPES = new Set([
   "ASSISTANCE_REQUEST",
+  "DOCTOR_PATIENT_ASSIGNMENT",
   "EMERGENCY_ALERT",
   "REMINDER",
   "TREATMENT_PLAN",
@@ -87,6 +89,7 @@ async function validateReference(referenceType, referenceId, connection = db) {
   const normalizedId = normalizePositiveId(referenceId, "reference_id");
   const modelByType = {
     ASSISTANCE_REQUEST: assistanceRequestModel,
+    DOCTOR_PATIENT_ASSIGNMENT: doctorPatientAssignmentModel,
     EMERGENCY_ALERT: emergencyAlertModel,
     REMINDER: reminderModel,
     TREATMENT_PLAN: treatmentPlanModel,
@@ -182,6 +185,75 @@ async function notifyEmergencyAlertAssigned(alertId, connection) {
       event: "EMERGENCY_ALERT_ASSIGNED",
       reference_type: "EMERGENCY_ALERT",
       reference_id: alert.id,
+    },
+    connection,
+  );
+}
+
+// Tells a registered Patient that a Doctor has taken her Emergency Alert.
+// Visitor alerts (patient_id NULL) have nobody to notify.
+async function notifyPatientEmergencyDoctorAssigned(alertId, connection) {
+  const alert = await validateReference(
+    "EMERGENCY_ALERT",
+    alertId,
+    connection,
+  );
+
+  if (!alert.assigned_doctor_id || alert.status !== "ASSIGNED") {
+    throw new NotificationValidationError(
+      "Emergency Alert is not assigned to a Doctor",
+    );
+  }
+
+  if (alert.patient_id === null) {
+    return null;
+  }
+
+  const patient = await patientModel.findById(alert.patient_id, connection);
+
+  if (!patient) {
+    throw new NotificationNotFoundError("Emergency Alert Patient not found");
+  }
+
+  return createInternalNotification(
+    {
+      user_id: patient.user_id,
+      title: "Doctor assigned to your Emergency Alert",
+      message: `A Doctor has been assigned to Emergency Alert #${alert.id}.`,
+      type: "EMERGENCY_ALERT",
+      event: "EMERGENCY_ALERT_DOCTOR_ASSIGNED",
+      reference_type: "EMERGENCY_ALERT",
+      reference_id: alert.id,
+    },
+    connection,
+  );
+}
+
+// Tells a Patient that a Doctor now follows her care.
+async function notifyPatientCareDoctorAssigned(assignmentId, connection) {
+  const assignment = await validateReference(
+    "DOCTOR_PATIENT_ASSIGNMENT",
+    assignmentId,
+    connection,
+  );
+  const patient = await patientModel.findById(
+    assignment.patient_id,
+    connection,
+  );
+
+  if (!patient) {
+    throw new NotificationNotFoundError("Assignment Patient not found");
+  }
+
+  return createInternalNotification(
+    {
+      user_id: patient.user_id,
+      title: "Doctor assigned to your care",
+      message: `A Doctor has been assigned to your care (assignment #${assignment.id}).`,
+      type: "DOCTOR_PATIENT_ASSIGNMENT",
+      event: "CARE_DOCTOR_ASSIGNED",
+      reference_type: "DOCTOR_PATIENT_ASSIGNMENT",
+      reference_id: assignment.id,
     },
     connection,
   );
@@ -395,6 +467,8 @@ module.exports = {
   notifyAssistanceRequestStatusChanged,
   notifyEmergencyAlertAssigned,
   notifyEmergencyAlertStatusChanged,
+  notifyPatientCareDoctorAssigned,
+  notifyPatientEmergencyDoctorAssigned,
   notifyReminderDue,
   notifyTreatmentPlanUpdated,
   validateReference,

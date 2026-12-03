@@ -72,11 +72,33 @@ async function cancelPendingByIdAndPatientId(
   return findByIdAndPatientId(alertId, patientId, connection);
 }
 
-function listAll(connection = db) {
+// Administrator view: alert columns plus the registered Patient's name and
+// the assigned Doctor's name, so the admin card can say who sent the alert
+// and who took it. Visitor alerts keep patient_name NULL; unassigned alerts
+// keep assigned_doctor_name NULL.
+function adminViewQuery(connection) {
   return connection("emergency_alerts")
-    .select(EMERGENCY_ALERT_COLUMNS)
-    .orderBy("sent_at", "desc")
-    .orderBy("id", "desc");
+    .leftJoin("patients", "patients.id", "emergency_alerts.patient_id")
+    .leftJoin("users as patient_users", "patient_users.id", "patients.user_id")
+    .leftJoin("doctors", "doctors.id", "emergency_alerts.assigned_doctor_id")
+    .leftJoin("users as doctor_users", "doctor_users.id", "doctors.user_id")
+    .select(
+      ...EMERGENCY_ALERT_COLUMNS.map((column) => `emergency_alerts.${column}`),
+      "patient_users.full_name as patient_name",
+      "doctor_users.full_name as assigned_doctor_name",
+    );
+}
+
+function listAll(connection = db) {
+  return adminViewQuery(connection)
+    .orderBy("emergency_alerts.sent_at", "desc")
+    .orderBy("emergency_alerts.id", "desc");
+}
+
+function findByIdWithNames(alertId, connection = db) {
+  return adminViewQuery(connection)
+    .where("emergency_alerts.id", alertId)
+    .first();
 }
 
 function findById(alertId, connection = db) {
@@ -184,6 +206,7 @@ async function transitionAssignedDoctorStatus(
 module.exports = {
   create,
   findById,
+  findByIdWithNames,
   findByIdForUpdate,
   findByIdAndPatientId,
   listAll,

@@ -319,7 +319,7 @@ test("internal Notification references accept only existing approved entities", 
   );
 });
 
-test("Emergency Alert assignment notifies exactly the assigned Doctor", async () => {
+test("Emergency Alert assignment notifies the assigned Doctor and the registered Patient", async () => {
   const [alertId] = await db("emergency_alerts").insert({
     patient_id: users.patientProfile.id,
     phone: "0591111111",
@@ -333,12 +333,17 @@ test("Emergency Alert assignment notifies exactly the assigned Doctor", async ()
     .send({ doctor_id: users.doctorProfile.id });
 
   assert.equal(response.status, 200);
-  const notifications = await db("notifications");
-  assert.equal(notifications.length, 1);
+  const notifications = await db("notifications").orderBy("id");
+  assert.equal(notifications.length, 2);
   assert.equal(notifications[0].user_id, users.doctor.id);
-  assert.equal(notifications[0].type, "EMERGENCY_ALERT");
-  assert.equal(notifications[0].reference_type, "EMERGENCY_ALERT");
-  assert.equal(notifications[0].reference_id, alertId);
+  assert.equal(notifications[0].event, "EMERGENCY_ALERT_ASSIGNED");
+  assert.equal(notifications[1].user_id, users.patient.id);
+  assert.equal(notifications[1].event, "EMERGENCY_ALERT_DOCTOR_ASSIGNED");
+  for (const notification of notifications) {
+    assert.equal(notification.type, "EMERGENCY_ALERT");
+    assert.equal(notification.reference_type, "EMERGENCY_ALERT");
+    assert.equal(notification.reference_id, alertId);
+  }
 });
 
 test("Emergency Alert IN_PROGRESS transition notifies exactly the registered Patient", async () => {

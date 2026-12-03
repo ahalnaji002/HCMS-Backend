@@ -447,11 +447,11 @@
  *           type: string
  *         type:
  *           type: string
- *           enum: [ASSISTANCE_REQUEST, EMERGENCY_ALERT, REMINDER, TREATMENT_PLAN]
+ *           enum: [ASSISTANCE_REQUEST, DOCTOR_PATIENT_ASSIGNMENT, EMERGENCY_ALERT, REMINDER, TREATMENT_PLAN]
  *         event:
  *           type: string
  *           nullable: true
- *           enum: [EMERGENCY_ALERT_ASSIGNED, EMERGENCY_ALERT_STATUS_CHANGED, TREATMENT_PLAN_UPDATED, ASSISTANCE_REQUEST_STATUS_CHANGED, REMINDER_DUE, null]
+ *           enum: [EMERGENCY_ALERT_ASSIGNED, EMERGENCY_ALERT_DOCTOR_ASSIGNED, CARE_DOCTOR_ASSIGNED, EMERGENCY_ALERT_STATUS_CHANGED, TREATMENT_PLAN_UPDATED, ASSISTANCE_REQUEST_STATUS_CHANGED, REMINDER_DUE, null]
  *           description: What happened. Null only for rows the back-fill could not match.
  *         event_status:
  *           type: string
@@ -462,7 +462,7 @@
  *           type: boolean
  *         reference_type:
  *           type: string
- *           enum: [ASSISTANCE_REQUEST, EMERGENCY_ALERT, REMINDER, TREATMENT_PLAN]
+ *           enum: [ASSISTANCE_REQUEST, DOCTOR_PATIENT_ASSIGNMENT, EMERGENCY_ALERT, REMINDER, TREATMENT_PLAN]
  *         reference_id:
  *           type: integer
  *         created_at:
@@ -799,6 +799,41 @@
  *               nullable: true
  *               example: '0591234567'
  *
+ *
+ *     AdminEmergencyAlert:
+ *       description: >
+ *         Emergency Alert as the Admin sees it. patient_name is null for
+ *         Visitor alerts; assigned_doctor_name is null until a Doctor is
+ *         assigned.
+ *       allOf:
+ *         - $ref: '#/components/schemas/EmergencyAlert'
+ *         - type: object
+ *           properties:
+ *             patient_name:
+ *               type: string
+ *               nullable: true
+ *               example: Sara Ahmad
+ *             assigned_doctor_name:
+ *               type: string
+ *               nullable: true
+ *               example: Khaled Al-Masri
+ *
+ *     ActivityLogListItem:
+ *       description: >
+ *         Activity Log entry in the list, with the actor's name and role.
+ *         Both are null for anonymous events.
+ *       allOf:
+ *         - $ref: '#/components/schemas/ActivityLog'
+ *         - type: object
+ *           properties:
+ *             user_name:
+ *               type: string
+ *               nullable: true
+ *               example: System Admin
+ *             user_role:
+ *               type: string
+ *               nullable: true
+ *               enum: [PATIENT, DOCTOR, NGO, ADMIN, null]
  *
  *     AdminAssistanceRequest:
  *       description: Assistance Request as the Admin sees it, with readable names.

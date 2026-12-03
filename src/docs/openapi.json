@@ -871,6 +871,7 @@
             "type": "string",
             "enum": [
               "ASSISTANCE_REQUEST",
+              "DOCTOR_PATIENT_ASSIGNMENT",
               "EMERGENCY_ALERT",
               "REMINDER",
               "TREATMENT_PLAN"
@@ -881,6 +882,8 @@
             "nullable": true,
             "enum": [
               "EMERGENCY_ALERT_ASSIGNED",
+              "EMERGENCY_ALERT_DOCTOR_ASSIGNED",
+              "CARE_DOCTOR_ASSIGNED",
               "EMERGENCY_ALERT_STATUS_CHANGED",
               "TREATMENT_PLAN_UPDATED",
               "ASSISTANCE_REQUEST_STATUS_CHANGED",
@@ -902,6 +905,7 @@
             "type": "string",
             "enum": [
               "ASSISTANCE_REQUEST",
+              "DOCTOR_PATIENT_ASSIGNMENT",
               "EMERGENCY_ALERT",
               "REMINDER",
               "TREATMENT_PLAN"
@@ -1335,6 +1339,58 @@
                 "type": "string",
                 "nullable": true,
                 "example": "0591234567"
+              }
+            }
+          }
+        ]
+      },
+      "AdminEmergencyAlert": {
+        "description": "Emergency Alert as the Admin sees it. patient_name is null for Visitor alerts; assigned_doctor_name is null until a Doctor is assigned.\n",
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/EmergencyAlert"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "patient_name": {
+                "type": "string",
+                "nullable": true,
+                "example": "Sara Ahmad"
+              },
+              "assigned_doctor_name": {
+                "type": "string",
+                "nullable": true,
+                "example": "Khaled Al-Masri"
+              }
+            }
+          }
+        ]
+      },
+      "ActivityLogListItem": {
+        "description": "Activity Log entry in the list, with the actor's name and role. Both are null for anonymous events.\n",
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/ActivityLog"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "user_name": {
+                "type": "string",
+                "nullable": true,
+                "example": "System Admin"
+              },
+              "user_role": {
+                "type": "string",
+                "nullable": true,
+                "enum": [
+                  "PATIENT",
+                  "DOCTOR",
+                  "NGO",
+                  "ADMIN",
+                  null
+                ]
               }
             }
           }
@@ -7558,7 +7614,7 @@
                         "emergency_alerts": {
                           "type": "array",
                           "items": {
-                            "$ref": "#/components/schemas/EmergencyAlert"
+                            "$ref": "#/components/schemas/AdminEmergencyAlert"
                           }
                         },
                         "page": {
@@ -7660,7 +7716,7 @@
                       ],
                       "properties": {
                         "emergency_alert": {
-                          "$ref": "#/components/schemas/EmergencyAlert"
+                          "$ref": "#/components/schemas/AdminEmergencyAlert"
                         }
                       }
                     }
@@ -7779,7 +7835,7 @@
                       ],
                       "properties": {
                         "emergency_alert": {
-                          "$ref": "#/components/schemas/EmergencyAlert"
+                          "$ref": "#/components/schemas/AdminEmergencyAlert"
                         }
                       }
                     }
@@ -12742,7 +12798,7 @@
                         "items": {
                           "type": "array",
                           "items": {
-                            "$ref": "#/components/schemas/ActivityLog"
+                            "$ref": "#/components/schemas/ActivityLogListItem"
                           }
                         },
                         "page": {

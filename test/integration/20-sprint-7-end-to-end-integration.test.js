@@ -119,7 +119,7 @@ test("registered Patient Emergency Alert completes its cross-role end-to-end wor
   assert.equal(finalPatientDetail.body.data.emergency_alert.id, alertId);
   assert.equal(finalPatientDetail.body.data.emergency_alert.status, "RESOLVED");
   assert.equal(patientNotifications.status, 200);
-  assert.equal(patientNotifications.body.data.notifications.length, 2);
+  assert.equal(patientNotifications.body.data.notifications.length, 3);
   assert.ok(
     patientNotifications.body.data.notifications.every(
       (notification) =>
@@ -134,20 +134,21 @@ test("registered Patient Emergency Alert completes its cross-role end-to-end wor
       .map((notification) => notification.message)
       .sort(),
     [
+      `A Doctor has been assigned to Emergency Alert #${alertId}.`,
       `Emergency Alert #${alertId} is now IN_PROGRESS.`,
       `Emergency Alert #${alertId} is now RESOLVED.`,
     ].sort(),
   );
   assert.equal(unreadCount.status, 200);
-  assert.equal(unreadCount.body.data.unread_count, 2);
+  assert.equal(unreadCount.body.data.unread_count, 3);
 
   const allNotifications = await db("notifications")
     .where({ reference_type: "EMERGENCY_ALERT", reference_id: alertId })
     .orderBy("id", "asc");
-  assert.equal(allNotifications.length, 3);
+  assert.equal(allNotifications.length, 4);
   assert.deepEqual(
     allNotifications.map((notification) => String(notification.user_id)),
-    [users.doctor.id, users.patient.id, users.patient.id].map(String),
+    [users.doctor.id, users.patient.id, users.patient.id, users.patient.id].map(String),
   );
   assert.ok(
     allNotifications.every(

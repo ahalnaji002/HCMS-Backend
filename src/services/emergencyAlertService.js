@@ -137,7 +137,7 @@ function listAlertsForAdmin(pagination = null) {
 }
 
 async function getAlertForAdmin(alertId) {
-  const alert = await emergencyAlertModel.findById(alertId);
+  const alert = await emergencyAlertModel.findByIdWithNames(alertId);
 
   if (!alert) {
     throw new EmergencyAlertNotFoundError("Emergency Alert not found");
@@ -201,6 +201,10 @@ async function assignDoctorToAlert(user, alertId, doctorId, ipAddress) {
       assignedAlert.id,
       trx,
     );
+    await notificationService.notifyPatientEmergencyDoctorAssigned(
+      assignedAlert.id,
+      trx,
+    );
     await activityLogService.recordEvent(
       {
         action: "ASSIGN_EMERGENCY_ALERT",
@@ -211,7 +215,7 @@ async function assignDoctorToAlert(user, alertId, doctorId, ipAddress) {
       trx,
     );
 
-    return assignedAlert;
+    return emergencyAlertModel.findByIdWithNames(assignedAlert.id, trx);
   });
 }
 
