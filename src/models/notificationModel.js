@@ -80,7 +80,48 @@ function markAllReadByUserId(userId, connection = db) {
     });
 }
 
+function findUnreadByUserAndReference(userId, event, referenceType, referenceId, connection = db) {
+  return connection("notifications")
+    .select(NOTIFICATION_COLUMNS)
+    .where({
+      user_id: userId,
+      event,
+      reference_type: referenceType,
+      reference_id: referenceId,
+      is_read: false,
+    })
+    .orderBy("id", "desc")
+    .first();
+}
+
+// Moves a waiting notification back to the top of the list.
+async function touchByIdAndUserId(notificationId, userId, connection = db) {
+  await connection("notifications")
+    .where({ id: notificationId, user_id: userId })
+    .update({ created_at: connection.fn.now() });
+
+  return findByIdAndUserId(notificationId, userId, connection);
+}
+
+function markReadByUserAndReference(userId, event, referenceType, referenceId, connection = db) {
+  return connection("notifications")
+    .where({
+      user_id: userId,
+      event,
+      reference_type: referenceType,
+      reference_id: referenceId,
+      is_read: false,
+    })
+    .update({
+      is_read: true,
+      read_at: connection.fn.now(),
+    });
+}
+
 module.exports = {
+  findUnreadByUserAndReference,
+  markReadByUserAndReference,
+  touchByIdAndUserId,
   countUnreadByUserId,
   create,
   findByIdAndUserId,

@@ -570,9 +570,17 @@ Ending an assignment blocks new messages in both directions but does not hide
 existing history from either participant. An unrelated authenticated user
 receives `403` and cannot discover or read the conversation. Missing users or
 messages return `404`, malformed IDs and bodies return `400`, and missing
-authentication returns `401`. No pagination, message editing/deletion,
-attachments, realtime transport, notifications, or read receipts beyond the
-database read status are included.
+authentication returns `401`. No message editing/deletion, attachments,
+realtime transport, or read receipts beyond the database read status are
+included.
+
+Sending a message notifies the receiver in the same transaction (event
+`NEW_MESSAGE`, `reference_type = CONVERSATION`, `reference_id` = the
+sender's user ID). A conversation has at most one unread notification: while
+one is waiting, later messages from the same sender only move its
+`created_at` forward. The notification never contains the message text.
+When the receiver has read every message from that sender, the conversation's
+notification is marked read in the same transaction as the last read.
 
 The read endpoint accepts an empty JSON object and is receiver-only. It sets
 `is_read = true` and `read_at` on the first successful request; repeated calls
@@ -606,8 +614,10 @@ current user's unread rows and returns the number changed as
 
 Notifications are created only by approved Backend events; there is no manual
 or public Notification POST endpoint. The allowed polymorphic reference types
-are `ASSISTANCE_REQUEST`, `EMERGENCY_ALERT`, `TREATMENT_PLAN`, and the
-internally generated `REMINDER` type described below.
+are `ASSISTANCE_REQUEST`, `CONVERSATION` (the other participant's user ID),
+`DOCTOR_PATIENT_ASSIGNMENT`, `EMERGENCY_ALERT`, `JOIN_REQUEST`,
+`PATIENT_INTAKE`, `TREATMENT_PLAN`, and the internally generated
+`REMINDER` type described below.
 Their `reference_id` values are validated as MySQL unsigned-BIGINT IDs and the
 referenced rows must exist. The Backend derives recipients from the referenced
 entity relationship. The current event hooks are:
@@ -630,8 +640,8 @@ invalid transitions do not create Notifications. For registered Patients, the
 Emergency Alert status transition and its Patient Notification commit or roll
 back together. Visitor Emergency Alerts have no registered Patient recipient;
 their Doctor status transitions still succeed but create no Patient
-Notification. Message and Resource Allocation activity does not create
-Notifications, and this API does not
+Notification. A new Message notifies its receiver (see Messages). Resource
+Allocation activity does not create Notifications, and this API does not
 provide SMS, email, push, deletion, filtering, or pagination.
 
 Malformed IDs or non-empty PATCH bodies return `400`; missing authentication

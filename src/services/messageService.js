@@ -1,6 +1,7 @@
 const doctorModel = require("../models/doctorModel");
 const doctorPatientAssignmentModel = require("../models/doctorPatientAssignmentModel");
 const messageModel = require("../models/messageModel");
+const notificationService = require("./notificationService");
 const patientModel = require("../models/patientModel");
 const userModel = require("../models/userModel");
 const db = require("../config/database");
@@ -81,7 +82,7 @@ async function sendMessage(sender, input) {
       );
     }
 
-    return messageModel.create(
+    const message = await messageModel.create(
       {
         sender_id: sender.id,
         receiver_id: receiver.id,
@@ -89,6 +90,11 @@ async function sendMessage(sender, input) {
       },
       trx,
     );
+
+    // Same transaction: a message is never saved without its notification.
+    await notificationService.notifyNewMessage(message, trx);
+
+    return message;
   });
 }
 
@@ -131,7 +137,17 @@ async function markMessageRead(user, messageId) {
     return message;
   }
 
-  return messageModel.markReadByIdAndReceiverId(messageId, user.id);
+  return db.transaction(async (trx) => {
+    const read = await messageModel.markReadByIdAndReceiverId(messageId, user.id, trx);
+    const unreadLeft = await messageModel.countUnreadFromSender(user.id, message.sender_id, trx);
+
+    // Every message from this sender is read: so is the conversation's notification.
+    if (unreadLeft === 0) {
+      await notificationService.markConversationNotificationsRead(user.id, message.sender_id, trx);
+    }
+
+    return read;
+  });
 }
 
 module.exports = {
