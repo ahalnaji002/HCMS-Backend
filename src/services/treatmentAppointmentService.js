@@ -1,22 +1,15 @@
-const doctorModel = require("../models/doctorModel");
-const patientModel = require("../models/patientModel");
-const doctorPatientAssignmentModel = require("../models/doctorPatientAssignmentModel");
-const treatmentPlanModel = require("../models/treatmentPlanModel");
 const treatmentAppointmentModel = require("../models/treatmentAppointmentModel");
-const db = require("../config/database");
-const { BadRequestError, ForbiddenError, NotFoundError } = require("../utils/apiErrors");
+const {
+  authorizeDoctorForPlan,
+  authorizePatientForPlan,
+  writeToPlan,
+} = require("./treatmentItemRules");
+const { BadRequestError, NotFoundError } = require("../utils/apiErrors");
 
 class TreatmentAppointmentNotFoundError extends NotFoundError {
   constructor(message) {
     super(message);
     this.name = "TreatmentAppointmentNotFoundError";
-  }
-}
-
-class TreatmentAppointmentForbiddenError extends ForbiddenError {
-  constructor(message) {
-    super(message);
-    this.name = "TreatmentAppointmentForbiddenError";
   }
 }
 
@@ -28,70 +21,11 @@ class TreatmentAppointmentValidationError extends BadRequestError {
   }
 }
 
-async function getPlanOrThrow(planId) {
-  const plan = await treatmentPlanModel.findById(planId);
-
-  if (!plan) {
-    throw new TreatmentAppointmentNotFoundError("Treatment Plan not found");
-  }
-
-  return plan;
-}
-
-async function getDoctorOrThrow(userId) {
-  const doctor = await doctorModel.findByUserId(userId);
-
-  if (!doctor) {
-    throw new TreatmentAppointmentNotFoundError("Doctor profile not found");
-  }
-
-  return doctor;
-}
-
-async function requireActiveAssignment(doctorId, patientId) {
-  const assignment =
-    await doctorPatientAssignmentModel.findActiveByDoctorAndPatient(
-      doctorId,
-      patientId,
-    );
-
-  if (!assignment) {
-    throw new TreatmentAppointmentForbiddenError(
-      "Active Doctor-Patient Assignment required",
-    );
-  }
-}
-
-async function authorizeDoctorForPlan(user, planId) {
-  const plan = await getPlanOrThrow(planId);
-  const doctor = await getDoctorOrThrow(user.id);
-  await requireActiveAssignment(doctor.id, plan.patient_id);
-  return plan;
-}
-
-async function authorizePatientForPlan(user, planId) {
-  const patient = await patientModel.findByUserId(user.id);
-
-  if (!patient) {
-    throw new TreatmentAppointmentNotFoundError("Patient profile not found");
-  }
-
-  const plan = await treatmentPlanModel.findByIdAndPatientId(
-    planId,
-    patient.id,
-  );
-
-  if (!plan) {
-    throw new TreatmentAppointmentNotFoundError("Treatment Plan not found");
-  }
-
-  return plan;
-}
-
-async function getAppointmentOrThrow(planId, appointmentId) {
+async function getAppointmentOrThrow(planId, appointmentId, connection) {
   const appointment = await treatmentAppointmentModel.findByIdAndPlanId(
     appointmentId,
     planId,
+    connection,
   );
 
   if (!appointment) {
@@ -128,10 +62,7 @@ function validateAppointmentWithinPlan(appointmentDate, plan) {
 }
 
 async function createForPlan(user, planId, appointmentData) {
-  await authorizeDoctorForPlan(user, planId);
-  return db.transaction(async (trx) => {
-    const plan = await treatmentPlanModel.findByIdForUpdate(planId, trx);
-    if (!plan) throw new TreatmentAppointmentNotFoundError("Treatment Plan not found");
+  return writeToPlan(user, planId, (plan, trx) => {
     validateAppointmentWithinPlan(appointmentData.appointment_date, plan);
     return treatmentAppointmentModel.create({ treatment_plan_id: planId, ...appointmentData }, trx);
   });
@@ -148,21 +79,16 @@ async function getForDoctor(user, planId, appointmentId) {
 }
 
 async function updateForDoctor(user, planId, appointmentId, updates) {
-  await authorizeDoctorForPlan(user, planId);
-  return db.transaction(async (trx) => {
-    const plan = await treatmentPlanModel.findByIdForUpdate(planId, trx);
-    if (!plan) throw new TreatmentAppointmentNotFoundError("Treatment Plan not found");
-    await getAppointmentOrThrow(planId, appointmentId);
+  return writeToPlan(user, planId, async (plan, trx) => {
+    await getAppointmentOrThrow(planId, appointmentId, trx);
     if (updates.appointment_date !== undefined) validateAppointmentWithinPlan(updates.appointment_date, plan);
     return treatmentAppointmentModel.updateByIdAndPlanId(appointmentId, planId, updates, trx);
   });
 }
 
 async function deleteForDoctor(user, planId, appointmentId) {
-  await authorizeDoctorForPlan(user, planId);
-  return db.transaction(async (trx) => {
-    await treatmentPlanModel.findByIdForUpdate(planId, trx);
-    const appointment = await getAppointmentOrThrow(planId, appointmentId);
+  return writeToPlan(user, planId, async (plan, trx) => {
+    const appointment = await getAppointmentOrThrow(planId, appointmentId, trx);
     await treatmentAppointmentModel.deleteByIdAndPlanId(appointmentId, planId, trx);
     return appointment;
   });
@@ -179,7 +105,6 @@ async function getForPatient(user, planId, appointmentId) {
 }
 
 module.exports = {
-  TreatmentAppointmentForbiddenError,
   TreatmentAppointmentNotFoundError,
   TreatmentAppointmentValidationError,
   createForPlan,
