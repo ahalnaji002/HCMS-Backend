@@ -4,7 +4,7 @@
  *   post:
  *     tags: [Patient Reminders]
  *     summary: Create a Reminder
- *     description: Creates a reminder for one of the authenticated Patient's own Treatment Medications or Appointments.
+ *     description: Creates a reminder for one of the authenticated Patient's own Treatment Medications or Appointments. An Appointment must be SCHEDULED. A due reminder whose item no longer exists or is no longer SCHEDULED is cancelled instead of delivered.
  *     operationId: createReminder
  *     security:
  *       - bearerAuth: []
@@ -62,6 +62,12 @@
  *               $ref: '#/components/schemas/ErrorResponse'
  *       '404':
  *         description: Patient profile or reminder reference not found
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
+ *       '409':
+ *         description: The referenced Appointment is not SCHEDULED
  *         content:
  *           application/json:
  *             schema:

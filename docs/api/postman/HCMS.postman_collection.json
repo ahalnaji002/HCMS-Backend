@@ -3626,7 +3626,7 @@
                     }
                   }
                 },
-                "description": "Creates a reminder for one of the authenticated Patient's own Treatment Medications or Appointments.\n\noperationId: createReminder"
+                "description": "Creates a reminder for one of the authenticated Patient's own Treatment Medications or Appointments. An Appointment must be SCHEDULED. A due reminder whose item no longer exists or is no longer SCHEDULED is cancelled instead of delivered.\n\noperationId: createReminder"
               },
               "event": [
                 {

@@ -233,7 +233,7 @@ above.
 
 | Method | Route | Access | Request/input | Success `data` | Important restriction |
 |---|---|---|---|---|---|
-| `POST` | `/api/patient/reminders` | `PATIENT` | `type`, `reference_id`, `remind_at` | `reminder` | Owned reference and future local time required |
+| `POST` | `/api/patient/reminders` | `PATIENT` | `type`, `reference_id`, `remind_at` | `reminder` | Owned reference and future local time required; appointment must be `SCHEDULED` |
 | `GET` | `/api/patient/reminders` | `PATIENT` | None | `reminders` | Own rows only |
 | `GET` | `/api/patient/reminders/:reminderId` | `PATIENT` | `reminderId` | `reminder` | Own Reminder only |
 | `PATCH` | `/api/patient/reminders/:reminderId/cancel` | `PATIENT` | Empty body | `reminder` | Own `PENDING` Reminder only |
@@ -677,7 +677,8 @@ exactly `MEDICATION` or `APPOINTMENT`. The Backend maps these values to
 result as `reference_type`; clients cannot supply that field. The referenced
 row must exist and belong through its Treatment Plan to the authenticated
 Patient. A missing or type-mismatched reference returns `404`; an existing
-reference belonging to another Patient returns `403`.
+reference belonging to another Patient returns `403`. An owned Appointment
+whose status is not `SCHEDULED` returns `409` and no Reminder is created.
 
 `reference_id` and `reminderId` use the positive MySQL unsigned-BIGINT range.
 Unsafe JSON numbers, zero, negatives, decimals, malformed values, and values
@@ -698,8 +699,9 @@ The API exposes only Reminder table fields.
 The status workflow is:
 
 ```text
-PENDING --due worker--> SENT
-PENDING --Patient-----> CANCELLED
+PENDING --due worker------------------> SENT
+PENDING --due worker, invalid item----> CANCELLED
+PENDING --Patient---------------------> CANCELLED
 ```
 
 Cancellation accepts exactly an empty JSON object and refreshes `updated_at`.
@@ -722,6 +724,14 @@ reference_id   = reminder.id
 
 The worker is started only by the server process and is disabled in the test
 environment. Its interval does not keep the Node.js process alive by itself.
+
+Before delivery the worker checks the referenced Treatment Item. If the
+medication or appointment no longer exists, or the appointment status is not
+`SCHEDULED`, the Reminder is set to `CANCELLED` and no Notification is created;
+`sent_at` stays null. Reminders already `SENT` are not changed. Deleting or
+closing an item does not change its Reminders at that moment: they stay
+`PENDING` until they are due.
+
 Delivery and Notification creation share one database transaction. Delivery
 and cancellation lock and reread the Reminder, recheck its state, and use a
 conditional state update. Concurrent scans cannot duplicate Notifications,
@@ -732,7 +742,8 @@ counter is used.
 
 Malformed requests return `400`; unauthenticated requests return `401`;
 wrong-role access returns `403`; missing or non-owned Reminders return `404`;
-and invalid state transitions return `409`. Email, SMS, push, WebSockets,
+and invalid state transitions, or creation for an Appointment that is not
+`SCHEDULED`, return `409`. Email, SMS, push, WebSockets,
 realtime delivery, filtering, and pagination are outside this API.
 
 ## Activity Logs

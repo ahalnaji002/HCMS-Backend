@@ -54,11 +54,20 @@ async function getPatientProfileOrThrow(userId) {
   return patient;
 }
 
+const REFERENCE_MODELS = {
+  [REFERENCE_TYPES.MEDICATION]: treatmentMedicationModel,
+  [REFERENCE_TYPES.APPOINTMENT]: treatmentAppointmentModel,
+};
+
+function isClosedAppointment(referenceType, reference) {
+  return (
+    referenceType === REFERENCE_TYPES.APPOINTMENT &&
+    reference.status !== "SCHEDULED"
+  );
+}
+
 async function getReferenceOrThrow(type, referenceId) {
-  const model =
-    type === "MEDICATION"
-      ? treatmentMedicationModel
-      : treatmentAppointmentModel;
+  const model = REFERENCE_MODELS[REFERENCE_TYPES[type]];
   const reference = await model.findById(referenceId);
 
   if (!reference) {
@@ -87,6 +96,12 @@ async function createOwnReminder(user, reminderData) {
     reminderData.reference_id,
   );
   await requirePatientReferenceOwnership(patient.id, reference);
+
+  if (isClosedAppointment(REFERENCE_TYPES[reminderData.type], reference)) {
+    throw new ReminderConflictError(
+      "Reminders can only be created for scheduled appointments",
+    );
+  }
 
   return reminderModel.create({
     user_id: user.id,
@@ -137,6 +152,16 @@ async function cancelOwnReminder(user, reminderId) {
   });
 }
 
+async function canDeliver(reminder, connection) {
+  const model = REFERENCE_MODELS[reminder.reference_type];
+  const reference =
+    model && (await model.findById(reminder.reference_id, connection));
+
+  return Boolean(
+    reference && !isClosedAppointment(reminder.reference_type, reference),
+  );
+}
+
 async function deliverReminder(reminderId, currentTime = new Date()) {
   const formattedCurrentTime = formatLocalDateTime(currentTime);
 
@@ -148,6 +173,11 @@ async function deliverReminder(reminderId, currentTime = new Date()) {
       reminder.status !== "PENDING" ||
       new Date(reminder.remind_at).getTime() > currentTime.getTime()
     ) {
+      return null;
+    }
+
+    if (!(await canDeliver(reminder, trx))) {
+      await reminderModel.cancelPending(reminder.id, reminder.user_id, trx);
       return null;
     }
 
