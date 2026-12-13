@@ -1,4 +1,4 @@
-# HCMS Backend — Codex Instructions
+# HCMS Backend — Agent Instructions
 
 ## Project Overview
 
@@ -333,3 +333,19 @@ documentation without explicit resolution.
 
 If requirements are ambiguous, ask for clarification before making
 high-impact changes.
+
+---
+
+## Agent skills
+
+### Issue tracker
+
+Issues and specs are tracked in GitHub Issues on `ahalnaji002/HCMS-Backend`. External pull requests are not a triage surface. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+The five default triage labels: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.
