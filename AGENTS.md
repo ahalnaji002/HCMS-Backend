@@ -1,4 +1,4 @@
-# HCMS Backend — Codex Instructions
+# HCMS Backend — Agent Instructions
 
 ## Project Overview
 
