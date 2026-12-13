@@ -11,6 +11,7 @@ const {
   insertTreatmentMedication,
   insertTreatmentAppointment,
   createSecondPatient,
+  insertAssignment,
   insertAssistanceRequest,
   REMINDER_COLUMNS,
   localDateTimeString,
@@ -537,4 +538,131 @@ test("Reminder worker is one-minute and disabled in the test process", () => {
   assert.equal(reminderWorker.REMINDER_INTERVAL_MS, 60000);
   assert.equal(reminderWorker.startReminderWorker(), null);
   reminderWorker.stopReminderWorker();
+});
+
+function pastDateTime() {
+  return localDateTimeString(-60).replace("T", " ");
+}
+
+function insertDueReminder(type, plan, reference, overrides = {}) {
+  return insertReminder({
+    plan,
+    reference,
+    type,
+    reference_type: `TREATMENT_${type}`,
+    remind_at: pastDateTime(),
+    ...overrides,
+  });
+}
+
+function doctorItemPath(plan, type, item) {
+  const kind = type === "MEDICATION" ? "medications" : "appointments";
+  return `/api/doctor/treatment-plans/${plan.id}/${kind}/${item.id}`;
+}
+
+async function assertCancelledWithoutNotification(reminder) {
+  const stored = await db("reminders").where({ id: reminder.id }).first();
+  assert.equal(stored.status, "CANCELLED");
+  assert.equal(stored.sent_at, null);
+  assert.equal(
+    (await db("notifications").where({
+      reference_type: "REMINDER",
+      reference_id: reminder.id,
+    })).length,
+    0,
+  );
+}
+
+for (const type of ["MEDICATION", "APPOINTMENT"]) {
+  test(`Due Reminder for a deleted ${type} is cancelled instead of delivered`, async () => {
+    const reminderService = require("../../src/services/reminderService");
+    await insertAssignment();
+    const plan = await insertTreatmentPlan();
+    const insertItem = type === "MEDICATION"
+      ? insertTreatmentMedication
+      : insertTreatmentAppointment;
+    const removedItem = await insertItem(plan.id);
+    const keptItem = await insertItem(plan.id);
+    const removed = await insertDueReminder(type, plan, removedItem);
+    const kept = await insertDueReminder(type, plan, keptItem);
+    const alreadySent = await insertDueReminder(type, plan, removedItem, {
+      status: "SENT",
+      sent_at: "2026-09-27 10:00:00",
+    });
+
+    const deletion = await request(app)
+      .delete(doctorItemPath(plan, type, removedItem))
+      .set("Authorization", `Bearer ${tokenFor(users.doctor)}`);
+    assert.equal(deletion.status, 200);
+
+    const delivered = await reminderService.deliverDueReminders(new Date());
+
+    assert.deepEqual(delivered.map((reminder) => reminder.id), [kept.id]);
+    await assertCancelledWithoutNotification(removed);
+    assert.deepEqual(
+      await db("reminders").where({ id: alreadySent.id }).first(),
+      alreadySent,
+    );
+  });
+}
+
+for (const status of ["CANCELLED", "COMPLETED"]) {
+  test(`Due Reminder for a ${status} appointment is cancelled instead of delivered`, async () => {
+    const reminderService = require("../../src/services/reminderService");
+    await insertAssignment();
+    const plan = await insertTreatmentPlan();
+    const appointment = await insertTreatmentAppointment(plan.id);
+    const reminder = await insertDueReminder("APPOINTMENT", plan, appointment);
+
+    const update = await request(app)
+      .patch(doctorItemPath(plan, "APPOINTMENT", appointment))
+      .set("Authorization", `Bearer ${tokenFor(users.doctor)}`)
+      .send({ status });
+    assert.equal(update.status, 200);
+
+    const delivered = await reminderService.deliverDueReminders(new Date());
+
+    assert.deepEqual(delivered, []);
+    await assertCancelledWithoutNotification(reminder);
+  });
+}
+
+test("Due Reminder that was already orphaned is cancelled instead of delivered", async () => {
+  const reminderService = require("../../src/services/reminderService");
+  const plan = await insertTreatmentPlan();
+  const orphaned = await insertDueReminder("MEDICATION", plan, { id: 999999999 });
+
+  const delivered = await reminderService.deliverDueReminders(new Date());
+
+  assert.deepEqual(delivered, []);
+  await assertCancelledWithoutNotification(orphaned);
+});
+
+test("Reminder creation refuses an appointment that is not SCHEDULED", async () => {
+  const plan = await insertTreatmentPlan();
+  const otherPatient = await createSecondPatient();
+  const otherPlan = await insertTreatmentPlan({
+    patient_id: otherPatient.profile.id,
+    title: "Other Patient plan",
+  });
+  const create = (appointment) =>
+    request(app)
+      .post("/api/patient/reminders")
+      .set("Authorization", `Bearer ${tokenFor(users.patient)}`)
+      .send({
+        type: "APPOINTMENT",
+        reference_id: appointment.id,
+        remind_at: localDateTimeString(3600),
+      });
+
+  for (const status of ["CANCELLED", "COMPLETED"]) {
+    const own = await insertTreatmentAppointment(plan.id, { status });
+    const foreign = await insertTreatmentAppointment(otherPlan.id, { status });
+
+    assert.equal((await create(own)).status, 409);
+    assert.equal((await create(foreign)).status, 403);
+  }
+
+  assert.equal((await create({ id: 999999999 })).status, 404);
+  assert.equal((await db("reminders")).length, 0);
 });
