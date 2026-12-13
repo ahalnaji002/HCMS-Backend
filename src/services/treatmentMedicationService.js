@@ -1,7 +1,9 @@
 const treatmentMedicationModel = require("../models/treatmentMedicationModel");
 const {
+  REFERENCE_TYPES,
   authorizeDoctorForPlan,
   authorizePatientForPlan,
+  cancelPendingReminders,
   writeToPlan,
 } = require("./treatmentItemRules");
 const { NotFoundError } = require("../utils/apiErrors");
@@ -63,6 +65,7 @@ async function deleteForDoctor(user, planId, medicationId) {
   return writeToPlan(user, planId, async (plan, trx) => {
     const medication = await getMedicationOrThrow(planId, medicationId, trx);
     await treatmentMedicationModel.deleteByIdAndPlanId(medicationId, planId, trx);
+    await cancelPendingReminders(REFERENCE_TYPES.MEDICATION, medication.id, trx);
     return medication;
   });
 }

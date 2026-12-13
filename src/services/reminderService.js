@@ -5,12 +5,8 @@ const treatmentAppointmentModel = require("../models/treatmentAppointmentModel")
 const treatmentMedicationModel = require("../models/treatmentMedicationModel");
 const treatmentPlanModel = require("../models/treatmentPlanModel");
 const notificationService = require("./notificationService");
+const { REFERENCE_TYPES, isClosedItem } = require("./treatmentItemRules");
 const { ConflictError, ForbiddenError, NotFoundError } = require("../utils/apiErrors");
-
-const REFERENCE_TYPES = {
-  MEDICATION: "TREATMENT_MEDICATION",
-  APPOINTMENT: "TREATMENT_APPOINTMENT",
-};
 
 class ReminderNotFoundError extends NotFoundError {
   constructor(message) {
@@ -59,13 +55,6 @@ const REFERENCE_MODELS = {
   [REFERENCE_TYPES.APPOINTMENT]: treatmentAppointmentModel,
 };
 
-function isClosedAppointment(referenceType, reference) {
-  return (
-    referenceType === REFERENCE_TYPES.APPOINTMENT &&
-    reference.status !== "SCHEDULED"
-  );
-}
-
 async function getReferenceOrThrow(type, referenceId) {
   const model = REFERENCE_MODELS[REFERENCE_TYPES[type]];
   const reference = await model.findById(referenceId);
@@ -97,7 +86,7 @@ async function createOwnReminder(user, reminderData) {
   );
   await requirePatientReferenceOwnership(patient.id, reference);
 
-  if (isClosedAppointment(REFERENCE_TYPES[reminderData.type], reference)) {
+  if (isClosedItem(REFERENCE_TYPES[reminderData.type], reference)) {
     throw new ReminderConflictError(
       "Reminders can only be created for scheduled appointments",
     );
@@ -158,7 +147,7 @@ async function canDeliver(reminder, connection) {
     model && (await model.findById(reminder.reference_id, connection));
 
   return Boolean(
-    reference && !isClosedAppointment(reminder.reference_type, reference),
+    reference && !isClosedItem(reminder.reference_type, reference),
   );
 }
 

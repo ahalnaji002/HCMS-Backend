@@ -408,7 +408,8 @@ GET    /api/patient/treatment-plans/:planId/medications/:medicationId
 Doctor access is derived through the plan's Patient and requires an active
 assignment. Creation requires `medication_name`, `dosage`, and `frequency`;
 `duration` and `instructions` are optional. Patients can only read medication
-data under their own plans.
+data under their own plans. Deleting a medication cancels its `PENDING`
+Reminders (see [Reminders](#reminders)).
 
 ## Treatment Appointments
 
@@ -430,6 +431,8 @@ timezone suffix or offset.
 The appointment calendar date must be within the plan's inclusive date range;
 a null plan end date has no upper bound. Status is `SCHEDULED`, `COMPLETED`, or
 `CANCELLED`. Patients can only read appointments under their own plans.
+Deleting an appointment, or changing its status to `CANCELLED` or `COMPLETED`,
+cancels its `PENDING` Reminders (see [Reminders](#reminders)).
 
 ## Assistance Requests
 
@@ -702,6 +705,7 @@ The status workflow is:
 PENDING --due worker------------------> SENT
 PENDING --due worker, invalid item----> CANCELLED
 PENDING --Patient---------------------> CANCELLED
+PENDING --item deleted or closed------> CANCELLED
 ```
 
 Cancellation accepts exactly an empty JSON object and refreshes `updated_at`.
@@ -728,9 +732,14 @@ environment. Its interval does not keep the Node.js process alive by itself.
 Before delivery the worker checks the referenced Treatment Item. If the
 medication or appointment no longer exists, or the appointment status is not
 `SCHEDULED`, the Reminder is set to `CANCELLED` and no Notification is created;
-`sent_at` stays null. Reminders already `SENT` are not changed. Deleting or
-closing an item does not change its Reminders at that moment: they stay
-`PENDING` until they are due.
+`sent_at` stays null. Reminders already `SENT` are not changed.
+
+Deleting a medication or an appointment, or changing an appointment's status to
+`CANCELLED` or `COMPLETED`, sets the item's `PENDING` Reminders to `CANCELLED`
+in the same transaction as the change. Reminder rows are not deleted and no
+Notification is sent about the cancellation. Setting the appointment back to
+`SCHEDULED` does not revive them. Other edits, including a new appointment date,
+leave Reminders unchanged.
 
 Delivery and Notification creation share one database transaction. Delivery
 and cancellation lock and reread the Reminder, recheck its state, and use a

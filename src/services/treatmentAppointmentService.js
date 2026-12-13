@@ -1,7 +1,10 @@
 const treatmentAppointmentModel = require("../models/treatmentAppointmentModel");
 const {
+  REFERENCE_TYPES,
   authorizeDoctorForPlan,
   authorizePatientForPlan,
+  cancelPendingReminders,
+  isClosedItem,
   writeToPlan,
 } = require("./treatmentItemRules");
 const { BadRequestError, NotFoundError } = require("../utils/apiErrors");
@@ -82,7 +85,11 @@ async function updateForDoctor(user, planId, appointmentId, updates) {
   return writeToPlan(user, planId, async (plan, trx) => {
     await getAppointmentOrThrow(planId, appointmentId, trx);
     if (updates.appointment_date !== undefined) validateAppointmentWithinPlan(updates.appointment_date, plan);
-    return treatmentAppointmentModel.updateByIdAndPlanId(appointmentId, planId, updates, trx);
+    const appointment = await treatmentAppointmentModel.updateByIdAndPlanId(appointmentId, planId, updates, trx);
+    if (updates.status !== undefined && isClosedItem(REFERENCE_TYPES.APPOINTMENT, appointment)) {
+      await cancelPendingReminders(REFERENCE_TYPES.APPOINTMENT, appointment.id, trx);
+    }
+    return appointment;
   });
 }
 
@@ -90,6 +97,7 @@ async function deleteForDoctor(user, planId, appointmentId) {
   return writeToPlan(user, planId, async (plan, trx) => {
     const appointment = await getAppointmentOrThrow(planId, appointmentId, trx);
     await treatmentAppointmentModel.deleteByIdAndPlanId(appointmentId, planId, trx);
+    await cancelPendingReminders(REFERENCE_TYPES.APPOINTMENT, appointment.id, trx);
     return appointment;
   });
 }
