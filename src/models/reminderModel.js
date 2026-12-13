@@ -66,6 +66,30 @@ function listDuePendingIds(currentTime, connection = db) {
     .orderBy("id", "asc");
 }
 
+async function listPendingIdsByReference(
+  referenceType,
+  referenceId,
+  connection = db,
+) {
+  const rows = await connection("reminders").select("id").where({
+    reference_type: referenceType,
+    reference_id: referenceId,
+    status: "PENDING",
+  });
+
+  return rows.map((row) => row.id);
+}
+
+function cancelPendingByIds(reminderIds, connection = db) {
+  return connection("reminders")
+    .whereIn("id", reminderIds)
+    .where({ status: "PENDING" })
+    .update({
+      status: "CANCELLED",
+      updated_at: connection.fn.now(),
+    });
+}
+
 async function cancelPending(reminderId, userId, connection = db) {
   const affectedRows = await connection("reminders")
     .where({ id: reminderId, user_id: userId, status: "PENDING" })
@@ -100,11 +124,13 @@ async function markPendingSent(reminderId, currentTime, connection = db) {
 
 module.exports = {
   cancelPending,
+  cancelPendingByIds,
   create,
   findById,
   findByIdAndUserId,
   findByIdForUpdate,
   listByUserId,
   listDuePendingIds,
+  listPendingIdsByReference,
   markPendingSent,
 };
