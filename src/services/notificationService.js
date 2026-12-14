@@ -31,6 +31,8 @@ const ASSISTANCE_STATUS_TRANSITIONS = new Set([
   "UNDER_REVIEW:REJECTED",
   "APPROVED:COMPLETED",
 ]);
+// The statuses that end or decide a request, which the administration hears about.
+const ADMIN_ASSISTANCE_OUTCOMES = new Set(["APPROVED", "REJECTED", "COMPLETED"]);
 const EMERGENCY_STATUS_TRANSITIONS = new Set([
   "ASSIGNED:IN_PROGRESS",
   "IN_PROGRESS:RESOLVED",
@@ -301,7 +303,8 @@ async function notifyNgoAssistanceRequestAssigned(requestId, connection) {
   );
 }
 
-// Work waiting for the administration: one notification per active Admin.
+// Work waiting for the administration, and how that work ended: one
+// notification per active Admin.
 const ADMIN_EVENTS = Object.freeze({
   ADMIN_EMERGENCY_ALERT_CREATED: {
     referenceType: "EMERGENCY_ALERT",
@@ -323,9 +326,14 @@ const ADMIN_EVENTS = Object.freeze({
     title: "New Assistance Request",
     message: (id) => `Assistance Request #${id} is waiting for an NGO.`,
   },
+  ADMIN_ASSISTANCE_REQUEST_STATUS_CHANGED: {
+    referenceType: "ASSISTANCE_REQUEST",
+    title: "Assistance Request status updated",
+    message: (id, status) => `Assistance Request #${id} is now ${status}.`,
+  },
 });
 
-async function notifyAdmins(event, referenceId, connection) {
+async function notifyAdmins(event, referenceId, connection, eventStatus = null) {
   const definition = ADMIN_EVENTS[event];
 
   if (!definition) {
@@ -346,9 +354,10 @@ async function notifyAdmins(event, referenceId, connection) {
         {
           user_id: adminId,
           title: definition.title,
-          message: definition.message(reference.id),
+          message: definition.message(reference.id, eventStatus),
           type: definition.referenceType,
           event,
+          event_status: eventStatus,
           reference_type: definition.referenceType,
           reference_id: reference.id,
         },
@@ -521,6 +530,15 @@ async function notifyAssistanceRequestStatusChanged(
     { ...notification, user_id: doctor.user_id },
     connection,
   );
+
+  if (ADMIN_ASSISTANCE_OUTCOMES.has(nextStatus)) {
+    await notifyAdmins(
+      "ADMIN_ASSISTANCE_REQUEST_STATUS_CHANGED",
+      assistanceRequest.id,
+      connection,
+      nextStatus,
+    );
+  }
 
   return [patientNotification, doctorNotification];
 }
