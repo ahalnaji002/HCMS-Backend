@@ -1,6 +1,7 @@
 const db = require("../config/database");
 const userModel = require("../models/userModel");
 const ngoModel = require("../models/ngoModel");
+const userSessionModel = require("../models/userSessionModel");
 const activityLogService = require("./activityLogService");
 const { ConflictError, NotFoundError } = require("../utils/apiErrors");
 
@@ -95,6 +96,11 @@ async function updateUserAccountStatus(adminUser, userId, nextStatus, ipAddress)
 
     const updatedUser = await userModel.updateAccountStatus(user.id, nextStatus, trx);
 
+    // Ended for good: re-activating the account does not bring them back.
+    if (nextStatus === "SUSPENDED") {
+      await userSessionModel.deleteByUserId(user.id, {}, trx);
+    }
+
     await activityLogService.recordEvent(
       {
         action: transition.action,
@@ -106,7 +112,8 @@ async function updateUserAccountStatus(adminUser, userId, nextStatus, ipAddress)
     );
 
     return updatedUser;
-  });
+    // Read committed so ending the Sessions takes no gap locks.
+  }, { isolationLevel: "read committed" });
 }
 
 module.exports = {

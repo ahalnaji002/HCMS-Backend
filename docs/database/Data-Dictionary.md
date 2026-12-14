@@ -362,3 +362,14 @@ Index: `(status, created_at)`.
 | updated_at | TIMESTAMP | — | No | CURRENT_TIMESTAMP | Last update time |
 
 Indexes: `(patient_id, documented_at)` and `(doctor_id, patient_id)`.
+
+## 23. user_sessions
+
+One row per signed-in session, added by migration `202612140001`. A protected request is accepted only while the row exists; ending a session deletes it, and a user's expired rows are deleted at their next login.
+
+| Field | Data Type | Key / Constraint | Null | Default | Description |
+|---|---|---|---|---|---|
+| id | VARCHAR(36) | PK | No | — | Session identifier, the access token's `jti` |
+| user_id | BIGINT UNSIGNED | FK → users.id, ON DELETE CASCADE | No | — | Signed-in user |
+| expires_at | TIMESTAMP | — | No | — | Expiry of the session's token |
+| created_at | TIMESTAMP | — | No | CURRENT_TIMESTAMP | Sign-in time |

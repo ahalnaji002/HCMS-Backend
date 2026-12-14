@@ -92,6 +92,8 @@
  *       SUSPENDED deactivates an ACTIVE account and ACTIVE re-activates a SUSPENDED one.
  *       Applicants (INACTIVE) are activated through Join Requests only. An Administrator
  *       cannot change their own account or deactivate the last active Administrator.
+ *       Suspending ends all of the account's sessions; re-activating does not
+ *       restore them.
  *       The change applies from the user's next request and is recorded in the Activity Log
  *       as ACTIVATE_USER or DEACTIVATE_USER.
  *     operationId: updateUserAccountStatus

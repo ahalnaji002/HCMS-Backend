@@ -1075,6 +1075,7 @@
               "DEACTIVATE_USER",
               "LOGIN_SUCCESS",
               "LOGIN_FAILED",
+              "LOGOUT",
               "CHANGE_PASSWORD",
               "CREATE_DOCTOR_PATIENT_ASSIGNMENT",
               "UPDATE_DOCTOR_PATIENT_ASSIGNMENT_STATUS",
@@ -1932,7 +1933,7 @@
         }
       },
       "AuthenticationRequired": {
-        "description": "Authentication is required or the supplied token is invalid",
+        "description": "Authentication is required or the supplied token is invalid or its session has ended",
         "content": {
           "application/json": {
             "schema": {
@@ -2230,7 +2231,7 @@
           "User Management"
         ],
         "summary": "Activate or deactivate a user account (FR-10.1)",
-        "description": "SUSPENDED deactivates an ACTIVE account and ACTIVE re-activates a SUSPENDED one. Applicants (INACTIVE) are activated through Join Requests only. An Administrator cannot change their own account or deactivate the last active Administrator. The change applies from the user's next request and is recorded in the Activity Log as ACTIVATE_USER or DEACTIVATE_USER.\n",
+        "description": "SUSPENDED deactivates an ACTIVE account and ACTIVE re-activates a SUSPENDED one. Applicants (INACTIVE) are activated through Join Requests only. An Administrator cannot change their own account or deactivate the last active Administrator. Suspending ends all of the account's sessions; re-activating does not restore them. The change applies from the user's next request and is recorded in the Activity Log as ACTIVATE_USER or DEACTIVATE_USER.\n",
         "operationId": "updateUserAccountStatus",
         "security": [
           {
@@ -3211,7 +3212,7 @@
           "Profile"
         ],
         "summary": "Change own password",
-        "description": "Changes the signed-in user's password after checking the current one. Any active role may call it. The new password follows the registration policy (at least 8 characters with an uppercase letter, a lowercase letter and a digit, at most 72 UTF-8 bytes) and must differ from the current one. A wrong current password returns 400 with a field error, not 401. Only failed attempts count toward the rate limit (5 per 15 minutes by default). Recorded in the activity log as CHANGE_PASSWORD. Tokens issued before the change stay valid until they expire.\n",
+        "description": "Changes the signed-in user's password after checking the current one. Any active role may call it. The new password follows the registration policy (at least 8 characters with an uppercase letter, a lowercase letter and a digit, at most 72 UTF-8 bytes) and must differ from the current one. A wrong current password returns 400 with a field error, not 401. Only failed attempts count toward the rate limit (5 per 15 minutes by default). Recorded in the activity log as CHANGE_PASSWORD. Every other session of the account ends, so its token is refused; the session making the change stays signed in.\n",
         "operationId": "changeOwnPassword",
         "security": [
           {
@@ -11979,6 +11980,56 @@
         }
       }
     },
+    "/api/auth/logout": {
+      "post": {
+        "tags": [
+          "Authentication"
+        ],
+        "summary": "Log out",
+        "description": "Ends the current session, so its token is refused from then on. The user's other sessions are not affected. Every role; no request body. Recorded in the activity log as LOGOUT.\n",
+        "operationId": "logout",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Logged out successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Logged out successfully"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/AuthenticationRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/AccountNotActive"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      }
+    },
     "/api/admin/assistance-requests": {
       "get": {
         "tags": [
@@ -12835,6 +12886,7 @@
                 "DEACTIVATE_USER",
                 "LOGIN_SUCCESS",
                 "LOGIN_FAILED",
+                "LOGOUT",
                 "CHANGE_PASSWORD",
                 "CREATE_DOCTOR_PATIENT_ASSIGNMENT",
                 "UPDATE_DOCTOR_PATIENT_ASSIGNMENT_STATUS",

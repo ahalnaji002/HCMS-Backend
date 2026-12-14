@@ -3,7 +3,8 @@ const userModel = require("../models/userModel");
 const joinRequestModel = require("../models/joinRequestModel");
 const db = require("../config/database");
 const activityLogService = require("./activityLogService");
-const { signToken } = require("./tokenService");
+const userSessionModel = require("../models/userSessionModel");
+const { startSession } = require("./sessionService");
 const { ForbiddenError, UnauthorizedError } = require("../utils/apiErrors");
 
 class InvalidCredentialsError extends UnauthorizedError {
@@ -76,12 +77,25 @@ async function login(credentials, ipAddress = null) {
     throw new AccountNotActiveError();
   }
 
-  const token = signToken(user);
+  const token = await db.transaction(async (trx) => {
+    // The user row is locked and re-read, so a password change or suspension
+    // that ran since the check above cannot leave this Session behind.
+    const account = await userModel.findByIdWithPasswordHashForUpdate(user.id, trx);
+    if (!account || account.password_hash !== user.password_hash) {
+      throw new InvalidCredentialsError();
+    }
+    if (account.account_status !== "ACTIVE") {
+      throw new AccountNotActiveError();
+    }
 
-  await activityLogService.recordEvent(
-    { action: "LOGIN_SUCCESS", actorUserId: user.id, entityId: user.id, ipAddress },
-    db,
-  );
+    await userSessionModel.deleteExpiredByUserId(account.id, trx);
+    const sessionToken = await startSession(account, trx);
+    await activityLogService.recordEvent(
+      { action: "LOGIN_SUCCESS", actorUserId: user.id, entityId: user.id, ipAddress },
+      trx,
+    );
+    return sessionToken;
+  });
 
   return {
     token,

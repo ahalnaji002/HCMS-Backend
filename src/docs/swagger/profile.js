@@ -213,8 +213,8 @@
  *       differ from the current one. A wrong current password returns 400
  *       with a field error, not 401. Only failed attempts count toward the
  *       rate limit (5 per 15 minutes by default). Recorded in the activity
- *       log as CHANGE_PASSWORD. Tokens issued before the change stay valid
- *       until they expire.
+ *       log as CHANGE_PASSWORD. Every other session of the account ends, so
+ *       its token is refused; the session making the change stays signed in.
  *     operationId: changeOwnPassword
  *     security: [{ bearerAuth: [] }]
  *     requestBody:

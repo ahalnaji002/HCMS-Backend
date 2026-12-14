@@ -55,6 +55,12 @@ router.post(
 router.post("/login", loginLimiter, validateLogin, authController.login);
 
 // ==============================
+// Logout
+// ==============================
+
+router.post("/logout", authenticate, authController.logout);
+
+// ==============================
 // Current User
 // ==============================
 

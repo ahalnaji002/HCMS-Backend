@@ -573,6 +573,7 @@
  *             - DEACTIVATE_USER
  *             - LOGIN_SUCCESS
  *             - LOGIN_FAILED
+ *             - LOGOUT
  *             - CHANGE_PASSWORD
  *             - CREATE_DOCTOR_PATIENT_ASSIGNMENT
  *             - UPDATE_DOCTOR_PATIENT_ASSIGNMENT_STATUS
@@ -1156,7 +1157,7 @@
  *             $ref: '#/components/schemas/ValidationError'
  *
  *     AuthenticationRequired:
- *       description: Authentication is required or the supplied token is invalid
+ *       description: Authentication is required or the supplied token is invalid or its session has ended
  *       content:
  *         application/json:
  *           schema:

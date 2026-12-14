@@ -624,7 +624,7 @@
                     }
                   }
                 },
-                "description": "SUSPENDED deactivates an ACTIVE account and ACTIVE re-activates a SUSPENDED one. Applicants (INACTIVE) are activated through Join Requests only. An Administrator cannot change their own account or deactivate the last active Administrator. The change applies from the user's next request and is recorded in the Activity Log as ACTIVATE_USER or DEACTIVATE_USER.\n\n\noperationId: updateUserAccountStatus"
+                "description": "SUSPENDED deactivates an ACTIVE account and ACTIVE re-activates a SUSPENDED one. Applicants (INACTIVE) are activated through Join Requests only. An Administrator cannot change their own account or deactivate the last active Administrator. Suspending ends all of the account's sessions; re-activating does not restore them. The change applies from the user's next request and is recorded in the Activity Log as ACTIVATE_USER or DEACTIVATE_USER.\n\n\noperationId: updateUserAccountStatus"
               },
               "event": [
                 {
@@ -5161,7 +5161,7 @@
                     }
                   }
                 },
-                "description": "Changes the signed-in user's password after checking the current one. Any active role may call it. The new password follows the registration policy (at least 8 characters with an uppercase letter, a lowercase letter and a digit, at most 72 UTF-8 bytes) and must differ from the current one. A wrong current password returns 400 with a field error, not 401. Only failed attempts count toward the rate limit (5 per 15 minutes by default). Recorded in the activity log as CHANGE_PASSWORD. Tokens issued before the change stay valid until they expire.\n\n\noperationId: changeOwnPassword"
+                "description": "Changes the signed-in user's password after checking the current one. Any active role may call it. The new password follows the registration policy (at least 8 characters with an uppercase letter, a lowercase letter and a digit, at most 72 UTF-8 bytes) and must differ from the current one. A wrong current password returns 400 with a field error, not 401. Only failed attempts count toward the rate limit (5 per 15 minutes by default). Recorded in the activity log as CHANGE_PASSWORD. Every other session of the account ends, so its token is refused; the session making the change stays signed in.\n\n\noperationId: changeOwnPassword"
               },
               "event": [
                 {
@@ -5569,6 +5569,38 @@
                   ]
                 },
                 "description": "Returns the currently authenticated user's public account information. Requires a valid JWT access token and an ACTIVE account.\n\n\noperationId: getCurrentUser"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status is 200\", function () {",
+                      "  pm.response.to.have.status(200);",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Log out",
+              "request": {
+                "method": "POST",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/auth/logout",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "auth",
+                    "logout"
+                  ]
+                },
+                "description": "Ends the current session, so its token is refused from then on. The user's other sessions are not affected. Every role; no request body. Recorded in the activity log as LOGOUT.\n\n\noperationId: logout"
               },
               "event": [
                 {

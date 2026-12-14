@@ -10,6 +10,8 @@ const {
 const {
   login,
 } = require("../services/loginService");
+const sessionService = require("../services/sessionService");
+const requestActor = require("../utils/requestActor");
 const formatDateOnly = require("../utils/formatDateOnly");
 
 // ==============================
@@ -79,6 +81,18 @@ async function loginHandler(req, res) {
 }
 
 // ==============================
+// Logout
+// ==============================
+
+async function logoutHandler(req, res) {
+  await sessionService.logout(req.user.id, req.sessionId, requestActor(req));
+  return res.status(200).json({
+    success: true,
+    message: "Logged out successfully",
+  });
+}
+
+// ==============================
 // Current User
 // ==============================
 
@@ -93,6 +107,7 @@ function currentUserHandler(req, res) {
 module.exports = {
   currentUser: currentUserHandler,
   login: loginHandler,
+  logout: logoutHandler,
   registerPatient: registerPatientHandler,
   registerDoctor: registerDoctorHandler,
   registerNgo: registerNgoHandler,

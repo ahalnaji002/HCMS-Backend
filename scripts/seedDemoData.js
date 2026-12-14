@@ -95,7 +95,7 @@ async function main() {
   assertNotProduction();
   const db = require("../src/config/database");
   const app = require("../src/app");
-  const { signToken } = require("../src/services/tokenService");
+  const { startSession } = require("../src/services/sessionService");
 
   await assertNoDemoData(db);
   const admin = await db("users").where({ role: "ADMIN", account_status: "ACTIVE" }).first();
@@ -104,7 +104,7 @@ async function main() {
   const server = app.listen(0, "127.0.0.1");
   await new Promise((resolve) => server.once("listening", resolve));
   const base = `http://127.0.0.1:${server.address().port}`;
-  const tokens = { admin: signToken(admin) };
+  const tokens = { admin: await startSession(admin) };
   const counts = {};
 
   async function api(method, path, token, body) {
@@ -133,7 +133,7 @@ async function main() {
       const request = await db("join_requests").where({ user_id: user.id }).first();
       if (DOCTORS[key]) {
         await api("PATCH", `/api/admin/join-requests/${request.id}/approve`, as("admin"), {});
-        tokens[key] = signToken({ ...user, account_status: "ACTIVE" });
+        tokens[key] = await startSession(user);
         doctorIds[key] = (await db("doctors").where({ user_id: user.id }).first()).id;
         DOCTORS[key].user_id = user.id;
       } else if (key === "rejected") {
@@ -147,7 +147,7 @@ async function main() {
         const user = await userByEmail(n.email);
         const request = await db("join_requests").where({ user_id: user.id }).first();
         await api("PATCH", `/api/admin/join-requests/${request.id}/approve`, as("admin"), {});
-        tokens[`ngo_${key}`] = signToken({ ...user, account_status: "ACTIVE" });
+        tokens[`ngo_${key}`] = await startSession(user);
         ngoIds[key] = (await db("ngos").where({ user_id: user.id }).first()).id;
       }
     }
@@ -157,7 +157,7 @@ async function main() {
     for (const [key, p] of Object.entries(PATIENTS)) {
       await api("POST", "/api/auth/register/patient", null, { ...p, password: DEMO_PASSWORD, password_confirmation: DEMO_PASSWORD });
       const user = await userByEmail(p.email);
-      tokens[key] = signToken(user);
+      tokens[key] = await startSession(user);
       PATIENTS[key].user_id = user.id;
       patientIds[key] = (await db("patients").where({ user_id: user.id }).first()).id;
     }

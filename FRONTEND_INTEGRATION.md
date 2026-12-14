@@ -92,19 +92,35 @@ continue to return the generic `401` response and never disclose application
 status. Applicant status access does not grant protected account access or
 enable application updates/resubmission.
 
-The current backend uses stateless JWT authentication. The configured token lifetime is environment-controlled; current development configuration is `1h`.
+The backend uses JWT Bearer tokens backed by a server-side session: a token works only while its session exists. The configured token lifetime is environment-controlled; current development configuration is `1h`.
 
 ### Logout
 
-There is **no server-side logout/revocation endpoint** in the current release.
+```http
+POST /api/auth/logout
+Authorization: Bearer <token>
+```
+
+Every role. No request body. Success is `200`:
+
+```json
+{ "success": true, "message": "Logged out successfully" }
+```
+
+It ends the current session only; the user's other sessions (other browsers or
+devices) stay signed in. An invalid, expired, or already logged-out token gets
+`401`, and a non-active account gets `403`.
 
 Frontend logout must:
 
-1. Remove the locally stored JWT.
-2. Clear local authentication/user state.
+1. Call the endpoint with the current token.
+2. Remove the locally stored JWT and clear local authentication/user state,
+   whether or not the call succeeded.
 3. Redirect the user to the login/public area as appropriate.
 
-Do not tell the user that the token was revoked server-side.
+A protected request can also return `401` before the token expires: after a
+password change made in another session, or after the account was suspended and
+then re-activated. Treat every `401` as a signed-out session.
 
 ### Patient registration
 
@@ -699,7 +715,7 @@ Before marking a screen integrated:
 - [ ] Do not expose Patient `national_id` outside the Patient's own authorized profile flow.
 - [ ] Do not allow `national_id` editing.
 - [ ] Do not implement Forgot/Reset Password in the current release.
-- [ ] On logout, remove local JWT/auth state.
+- [ ] On logout, call `POST /api/auth/logout`, then remove local JWT/auth state.
 - [ ] Never assume an inactive Doctor–Patient assignment grants access.
 
 - [ ] Keep frontend models/types aligned with the backend response rather than inventing fields.
@@ -709,7 +725,7 @@ Before marking a screen integrated:
 ## 14. Current Scope Notes
 
 - Password recovery/reset: future enhancement.
-- Logout: client-side removal of stateless JWT/auth state; no server-side revocation endpoint.
+- Logout: `POST /api/auth/logout` ends the current server-side session; the client then removes its JWT/auth state.
 - HTTPS: production deployment must expose client traffic through HTTPS; TLS is expected at the reverse proxy/load balancer.
 - Patient National ID: current approved requirement for Patient only.
 - The backend remains the authority for authentication, authorization, relationship checks, validation, and business-rule enforcement.

@@ -20,6 +20,17 @@
 | created_at | TIMESTAMP | NN |
 | updated_at | TIMESTAMP | NN |
 
+### user_sessions
+
+One row per signed-in session. Ending a session deletes its row.
+
+| Field | Data type | Constraint / values |
+|---|---|---|
+| id | VARCHAR(36) | PK, NN; the access token's `jti` |
+| user_id | BIGINT UNSIGNED | FK users.id, NN; ON DELETE CASCADE |
+| expires_at | TIMESTAMP | NN; the token's expiry |
+| created_at | TIMESTAMP | NN |
+
 ### patients
 
 | Field | Data type | Constraint / values |
@@ -338,6 +349,7 @@ Indexes: `(patient_id, documented_at)` and `(doctor_id, patient_id)`.
 
 ## Approved foreign-key relationships
 
+- `user_sessions.user_id` → `users.id` (on delete cascade)
 - `patients.user_id` → `users.id`
 - `doctors.user_id` → `users.id`
 - `ngos.user_id` → `users.id`

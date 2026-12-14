@@ -100,12 +100,13 @@ conflicts return `409`.
 
 ```http
 POST /api/auth/login
+POST /api/auth/logout
 GET  /api/auth/me
 ```
 
 Login requires `email` and `password`. Only `ACTIVE` accounts receive a session.
-Success returns safe user data and an HS256 JWT containing `user_id`, `role`,
-`iat`, and `exp`. Invalid credentials return `401`. Valid credentials for an
+Success starts a session and returns safe user data and an HS256 JWT containing
+`user_id`, `role`, `jti`, `iat`, and `exp`. Invalid credentials return `401`. Valid credentials for an
 `INACTIVE` or `SUSPENDED` account return `403` without a token. If the
 authenticated credentials belong to an inactive Doctor or NGO applicant whose
 latest Join Request is `PENDING` or `REJECTED`, the response also includes:
@@ -136,16 +137,35 @@ updates or re-submission.
 `GET /api/auth/me` requires `Authorization: Bearer <token>`. Authentication
 verifies the signature and expiry, reloads the current user from MySQL, and
 uses the current database role and account status rather than trusting stale
-token claims. Missing, malformed, invalid, expired, or deleted-user tokens
-return `401`; a non-active current account returns `403`.
+token claims. It then requires the session named by the token's `jti` to still
+exist. Missing, malformed, invalid, expired, deleted-user, or ended-session
+tokens return `401`; a non-active current account returns `403`.
 
-### Logout and password reset status
+### Sessions and logout
 
-There is currently no backend logout endpoint. Authentication uses stateless
-Bearer JWTs and the approved schema has no token revocation store. A client can
-log out locally by deleting its token, but the server cannot invalidate that
-token before its configured expiry. Describing local deletion as server-side
-revocation would be inaccurate.
+Each login records a session in `user_sessions`, keyed by the token's `jti`.
+`POST /api/auth/logout` (every role, no body) ends the current session and
+returns `200`:
+
+```json
+{ "success": true, "message": "Logged out successfully" }
+```
+
+The token is refused with `401` from then on; the user's other sessions are not
+affected. Without a valid token it returns `401`, and for a non-active account
+`403`. A successful logout writes a `LOGOUT` Activity Log.
+
+A session also ends when:
+
+- the user changes their password (every other session; the one making the
+  change stays);
+- an Administrator suspends the account (all sessions, and re-activating the
+  account does not bring them back).
+
+A user's expired sessions are deleted at their next login. Tokens issued before
+sessions were introduced have none and are rejected.
+
+### Password reset status
 
 Password recovery and reset are outside the current release and there are no
 password-reset request or reset endpoints. The current schema contains no
@@ -837,8 +857,22 @@ The approved action and entity mappings are:
 | `UPDATE_SYSTEM_SETTING` | `SYSTEM_SETTING` | Admin changes a predefined System Setting value |
 | `ACTIVATE_USER` | `USER` | Admin re-activates a suspended account |
 | `DEACTIVATE_USER` | `USER` | Admin suspends an active account |
+| `LOGIN_SUCCESS` | `USER` | A user signs in |
+| `LOGIN_FAILED` | `USER` | A sign-in with a wrong password or unknown email |
+| `LOGOUT` | `USER` | A user logs out |
+| `CHANGE_PASSWORD` | `USER` | A user changes their password |
+| `CREATE_DOCTOR_PATIENT_ASSIGNMENT` | `DOCTOR_PATIENT_ASSIGNMENT` | Admin creates an assignment |
+| `UPDATE_DOCTOR_PATIENT_ASSIGNMENT_STATUS` | `DOCTOR_PATIENT_ASSIGNMENT` | Admin changes an assignment status |
+| `START_INTAKE_REVIEW` | `PATIENT_INTAKE` | Admin starts an intake review |
+| `UPDATE_DOCTOR_WORKLOAD` | `DOCTOR` | Admin updates a Doctor's workload settings |
+| `CREATE_MEDICAL_RECORD` | `MEDICAL_RECORD` | Doctor creates a medical record |
+| `UPDATE_MEDICAL_RECORD` | `MEDICAL_RECORD` | Doctor updates a medical record |
+| `CREATE_DIAGNOSIS` | `DOCTOR_DIAGNOSIS` | Doctor records a diagnosis |
+| `CREATE_TREATMENT_PLAN` | `TREATMENT_PLAN` | Doctor creates a treatment plan |
+| `UPDATE_TREATMENT_PLAN` | `TREATMENT_PLAN` | Doctor updates a treatment plan |
 
-For these events, `user_id` is always the authenticated actor, and
+For these events, `user_id` is the authenticated actor (`NULL` for
+`LOGIN_FAILED`, which also has no entity when the email is unknown), and
 `ip_address` is the Express-resolved `req.ip` or `NULL` when unavailable. The
 Backend does not read or store raw forwarding headers and does not alter the
 application's proxy-trust configuration. `action`, `entity_type`, `entity_id`,
@@ -859,9 +893,8 @@ authorization headers, national IDs, phone numbers, request bodies, serialized
 profiles, rejection reasons, medical data, messages, Emergency or Assistance
 descriptions, Treatment details, and arbitrary client strings are not logged.
 
-No Activity Logs are currently created for authentication, registration,
-profile changes, Doctor-Patient Assignment changes, medical/treatment data,
-Patient Emergency creation or cancellation, Messages, Notification reads,
+No Activity Logs are currently created for registration, profile changes,
+medical notes, treatment medications or appointments, Patient Emergency creation or cancellation, Messages, Notification reads,
 Reminders, GET/read operations, reports, dashboards, visitors, or automatic
 system events.
 
@@ -883,7 +916,8 @@ returns `409` when the target is the calling Administrator, when it would
 leave no active Administrator, when the account is an `INACTIVE` applicant, or
 when the account already has the requested status. Because every protected
 request re-checks `account_status`, a suspended user's existing token stops
-working on their next request. Each change writes an `ACTIVATE_USER` or
+working on their next request. Suspending also ends all of the account's
+sessions, so re-activating it requires signing in again. Each change writes an `ACTIVATE_USER` or
 `DEACTIVATE_USER` Activity Log in the same transaction.
 
 `GET /api/admin/users` lists accounts newest first. `search` (up to 100
