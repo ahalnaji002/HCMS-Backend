@@ -633,6 +633,7 @@ test("each approved Assistance Request transition notifies Patient and submittin
 
     assert.equal(response.status, 200);
     const notifications = await db("notifications").where({
+      event: "ASSISTANCE_REQUEST_STATUS_CHANGED",
       reference_type: "ASSISTANCE_REQUEST",
       reference_id: assistanceRequest.id,
     });

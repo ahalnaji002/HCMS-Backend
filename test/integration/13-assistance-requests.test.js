@@ -801,9 +801,18 @@ test("Concurrent NGO status transitions allow only one transition", async () => 
   );
 
   const notifications = await db("notifications").where({
+    event: "ASSISTANCE_REQUEST_STATUS_CHANGED",
     reference_type: "ASSISTANCE_REQUEST",
     reference_id: assistanceRequest.id,
   });
+  const adminNotifications = await db("notifications").where({
+    event: "ADMIN_ASSISTANCE_REQUEST_STATUS_CHANGED",
+    reference_id: assistanceRequest.id,
+  });
+  assert.deepEqual(
+    adminNotifications.map((notification) => notification.event_status),
+    [stored.status],
+  );
   assert.equal(notifications.length, 2);
   assert.deepEqual(
     notifications.map((notification) => notification.user_id).sort(),

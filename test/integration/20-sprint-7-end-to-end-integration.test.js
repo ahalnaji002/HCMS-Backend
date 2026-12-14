@@ -326,8 +326,17 @@ test("Assistance Request and Resource Allocation complete one cross-role end-to-
     })
     .orderBy("id", "asc");
   // Admin on creation, NGO on assignment, then patient and doctor on each
-  // status change.
-  assert.equal(notifications.length, 8);
+  // status change, and the admin again on APPROVED and COMPLETED.
+  assert.equal(notifications.length, 10);
+  assert.deepEqual(
+    notifications
+      .filter((notification) => notification.event === "ADMIN_ASSISTANCE_REQUEST_STATUS_CHANGED")
+      .map((notification) => [notification.event_status, String(notification.user_id)]),
+    [
+      ["APPROVED", String(users.admin.id)],
+      ["COMPLETED", String(users.admin.id)],
+    ],
+  );
   assert.deepEqual(
     notifications.slice(0, 2).map((notification) => [notification.event, String(notification.user_id)]),
     [
@@ -338,8 +347,8 @@ test("Assistance Request and Resource Allocation complete one cross-role end-to-
   for (const status of ["UNDER_REVIEW", "APPROVED", "COMPLETED"]) {
     const matching = notifications.filter(
       (notification) =>
-        notification.message ===
-        `Assistance Request #${assistanceRequestId} is now ${status}.`,
+        notification.event === "ASSISTANCE_REQUEST_STATUS_CHANGED" &&
+        notification.event_status === status,
     );
     assert.equal(matching.length, 2);
     assert.deepEqual(

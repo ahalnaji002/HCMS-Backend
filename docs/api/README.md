@@ -644,6 +644,9 @@ entity relationship. The current event hooks are:
   `UNDER_REVIEW -> APPROVED`, `UNDER_REVIEW -> REJECTED`, and
   `APPROVED -> COMPLETED`) notifies the beneficiary Patient and submitting
   Doctor.
+- A transition to `APPROVED`, `REJECTED`, or `COMPLETED` also notifies every
+  `ACTIVE` Admin (event `ADMIN_ASSISTANCE_REQUEST_STATUS_CHANGED`, with
+  `event_status` set to the new status). `UNDER_REVIEW` does not notify Admins.
 
 For these events, `type` uses the same approved literal as `reference_type`.
 The state mutation and all resulting Notification inserts share one database

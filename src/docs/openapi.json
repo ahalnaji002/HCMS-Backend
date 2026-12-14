@@ -893,6 +893,7 @@
               "ADMIN_PATIENT_INTAKE_SUBMITTED",
               "ADMIN_JOIN_REQUEST_CREATED",
               "ADMIN_ASSISTANCE_REQUEST_CREATED",
+              "ADMIN_ASSISTANCE_REQUEST_STATUS_CHANGED",
               "EMERGENCY_ALERT_STATUS_CHANGED",
               "TREATMENT_PLAN_UPDATED",
               "ASSISTANCE_REQUEST_STATUS_CHANGED",
@@ -905,7 +906,7 @@
           "event_status": {
             "type": "string",
             "nullable": true,
-            "description": "The new status for the two STATUS_CHANGED events, otherwise null.",
+            "description": "The new status for the STATUS_CHANGED events, otherwise null.",
             "example": "IN_PROGRESS"
           },
           "is_read": {
@@ -6592,7 +6593,7 @@
           "NGO Assistance Requests"
         ],
         "summary": "Update Assistance Request status",
-        "description": "Updates the assigned request using the implemented workflow transitions PENDING to UNDER_REVIEW, UNDER_REVIEW to APPROVED or REJECTED, and APPROVED to COMPLETED. Completing a request requires at least one Resource Allocation.",
+        "description": "Updates the assigned request using the implemented workflow transitions PENDING to UNDER_REVIEW, UNDER_REVIEW to APPROVED or REJECTED, and APPROVED to COMPLETED. Completing a request requires at least one Resource Allocation. Every transition notifies the Patient and the submitting Doctor; APPROVED, REJECTED and COMPLETED also notify every active Admin.",
         "operationId": "updateNgoAssistanceRequestStatus",
         "security": [
           {

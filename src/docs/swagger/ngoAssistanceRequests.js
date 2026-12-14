@@ -78,7 +78,7 @@
  *   patch:
  *     tags: [NGO Assistance Requests]
  *     summary: Update Assistance Request status
- *     description: Updates the assigned request using the implemented workflow transitions PENDING to UNDER_REVIEW, UNDER_REVIEW to APPROVED or REJECTED, and APPROVED to COMPLETED. Completing a request requires at least one Resource Allocation.
+ *     description: Updates the assigned request using the implemented workflow transitions PENDING to UNDER_REVIEW, UNDER_REVIEW to APPROVED or REJECTED, and APPROVED to COMPLETED. Completing a request requires at least one Resource Allocation. Every transition notifies the Patient and the submitting Doctor; APPROVED, REJECTED and COMPLETED also notify every active Admin.
  *     operationId: updateNgoAssistanceRequestStatus
  *     security: [{ bearerAuth: [] }]
  *     parameters:
