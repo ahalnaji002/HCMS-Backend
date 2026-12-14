@@ -48,7 +48,8 @@ async function changeOwnPassword(
       trx,
     );
     await recordActorEvent(actor, "CHANGE_PASSWORD", account.id, trx);
-  });
+    // Read committed so ending the Sessions takes no gap locks.
+  }, { isolationLevel: "read committed" });
 }
 
 module.exports = {

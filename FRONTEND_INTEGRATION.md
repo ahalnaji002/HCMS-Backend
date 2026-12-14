@@ -725,7 +725,7 @@ Before marking a screen integrated:
 ## 14. Current Scope Notes
 
 - Password recovery/reset: future enhancement.
-- Logout: client-side removal of stateless JWT/auth state; no server-side revocation endpoint.
+- Logout: `POST /api/auth/logout` ends the current server-side session; the client then removes its JWT/auth state.
 - HTTPS: production deployment must expose client traffic through HTTPS; TLS is expected at the reverse proxy/load balancer.
 - Patient National ID: current approved requirement for Patient only.
 - The backend remains the authority for authentication, authorization, relationship checks, validation, and business-rule enforcement.

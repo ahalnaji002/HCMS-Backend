@@ -112,7 +112,8 @@ async function updateUserAccountStatus(adminUser, userId, nextStatus, ipAddress)
     );
 
     return updatedUser;
-  });
+    // Read committed so ending the Sessions takes no gap locks.
+  }, { isolationLevel: "read committed" });
 }
 
 module.exports = {

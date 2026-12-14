@@ -10,6 +10,7 @@ const {
   jwt,
   registerIntegrationHooks,
 } = require("../helpers/integrationHarness");
+const activityLogService = require("../../src/services/activityLogService");
 
 // FR-1.6 (issue #126): a Session is recorded server-side and can be ended.
 registerIntegrationHooks();
@@ -271,4 +272,34 @@ test("a login that overlaps a suspension leaves no Session", async (t) => {
   assert.equal(response.status, 403);
   assert.equal(response.body.message, "Account is not active");
   assert.equal((await db("user_sessions").where({ user_id: users.patient.id })).length, 0);
+});
+
+test("a suspension in progress does not hold up another user's login", async (t) => {
+  await setPassword(users.doctor);
+  await setPassword(users.admin);
+  const admin = await signIn(users.admin);
+
+  // Pause the suspension after it has ended the Sessions, before it commits.
+  const recordEvent = activityLogService.recordEvent;
+  let release;
+  const gate = new Promise((resolve) => { release = resolve; });
+  let reached;
+  const paused = new Promise((resolve) => { reached = resolve; });
+  t.mock.method(activityLogService, "recordEvent", async (event, connection) => {
+    if (event.action === "DEACTIVATE_USER") {
+      reached();
+      await gate;
+    }
+    return recordEvent(event, connection);
+  });
+
+  const suspension = setAccountStatus(admin, users.patient, "SUSPENDED").then((response) => response);
+  await paused;
+  try {
+    const response = await login(users.doctor).timeout(5000);
+    assert.equal(response.status, 200);
+  } finally {
+    release();
+    await suspension;
+  }
 });

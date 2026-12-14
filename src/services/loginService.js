@@ -77,8 +77,6 @@ async function login(credentials, ipAddress = null) {
     throw new AccountNotActiveError();
   }
 
-  await userSessionModel.deleteExpiredByUserId(user.id);
-
   const token = await db.transaction(async (trx) => {
     // The user row is locked and re-read, so a password change or suspension
     // that ran since the check above cannot leave this Session behind.
@@ -90,6 +88,7 @@ async function login(credentials, ipAddress = null) {
       throw new AccountNotActiveError();
     }
 
+    await userSessionModel.deleteExpiredByUserId(account.id, trx);
     const sessionToken = await startSession(account, trx);
     await activityLogService.recordEvent(
       { action: "LOGIN_SUCCESS", actorUserId: user.id, entityId: user.id, ipAddress },

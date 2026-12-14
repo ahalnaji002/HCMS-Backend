@@ -21,6 +21,9 @@ function deleteById(id, connection = db) {
   return connection("user_sessions").where({ id }).del();
 }
 
+// Call it inside a READ COMMITTED transaction: under REPEATABLE READ this
+// range delete also locks the gaps in the user_id index, which holds up and can
+// deadlock other users' logins.
 function deleteByUserId(userId, { exceptId } = {}, connection = db) {
   const query = connection("user_sessions").where({ user_id: userId });
   if (exceptId) query.whereNot({ id: exceptId });
