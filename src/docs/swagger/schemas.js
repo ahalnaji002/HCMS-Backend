@@ -845,6 +845,16 @@
  *             doctor_name: { type: string, nullable: true, example: Dr. Example }
  *             ngo_name: { type: string, nullable: true, description: Organization name once an NGO is assigned. }
  *
+ *     DoctorAssistanceRequest:
+ *       description: Assistance Request as the submitting Doctor sees it.
+ *       allOf:
+ *         - $ref: '#/components/schemas/AssistanceRequest'
+ *         - type: object
+ *           required: [patient_name, ngo_name]
+ *           properties:
+ *             patient_name: { type: string, example: Heba Patient }
+ *             ngo_name: { type: string, nullable: true, description: "Organization name, or null while unassigned." }
+ *
  *     AssistanceRequest:
  *       type: object
  *       required:

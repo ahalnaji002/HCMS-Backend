@@ -3121,6 +3121,38 @@
                   }
                 }
               ]
+            },
+            {
+              "name": "List submitted Assistance Requests",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/doctor/assistance-requests",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "doctor",
+                    "assistance-requests"
+                  ]
+                },
+                "description": "Returns only the Assistance Requests the authenticated Doctor submitted, ordered by submitted_at descending, then by ID descending. A request stays listed after the Doctor's assignment to the Patient has ended; this grants no access to the Patient's record.\n\n\noperationId: listDoctorAssistanceRequests"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status is 200\", function () {",
+                      "  pm.response.to.have.status(200);",
+                      "});"
+                    ]
+                  }
+                }
+              ]
             }
           ]
         },

@@ -18,6 +18,19 @@ async function createForAssignedPatient(req, res) {
   });
 }
 
+async function listForDoctor(req, res) {
+  const assistanceRequests =
+    await assistanceRequestService.listForDoctor(req.user);
+
+  return res.status(200).json({
+    success: true,
+    message: "Assistance Requests retrieved successfully",
+    data: {
+      assistance_requests: assistanceRequests,
+    },
+  });
+}
+
 async function listOwnRequests(req, res) {
   const assistanceRequests =
     await assistanceRequestService.listOwnRequests(req.user);
@@ -144,6 +157,7 @@ module.exports = {
   getForNgo,
   getOwnRequest,
   listForAdmin,
+  listForDoctor,
   listForNgo,
   listOwnRequests,
   updateStatusForNgo,

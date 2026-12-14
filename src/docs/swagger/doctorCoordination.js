@@ -50,6 +50,48 @@
  *           application/json:
  *             schema: { $ref: '#/components/schemas/ErrorResponse' }
  *       '500': { $ref: '#/components/responses/InternalServerError' }
+ * /api/doctor/assistance-requests:
+ *   get:
+ *     tags: [Assistance Requests]
+ *     summary: List submitted Assistance Requests
+ *     description: >
+ *       Returns only the Assistance Requests the authenticated Doctor submitted,
+ *       ordered by submitted_at descending, then by ID descending. A request
+ *       stays listed after the Doctor's assignment to the Patient has ended;
+ *       this grants no access to the Patient's record.
+ *     operationId: listDoctorAssistanceRequests
+ *     security: [{ bearerAuth: [] }]
+ *     responses:
+ *       '200':
+ *         description: Assistance Requests retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               required: [success, message, data]
+ *               properties:
+ *                 success: { type: boolean, example: true }
+ *                 message: { type: string, example: Assistance Requests retrieved successfully }
+ *                 data:
+ *                   type: object
+ *                   required: [assistance_requests]
+ *                   properties:
+ *                     assistance_requests:
+ *                       type: array
+ *                       items:
+ *                         $ref: '#/components/schemas/DoctorAssistanceRequest'
+ *       '401': { $ref: '#/components/responses/AuthenticationRequired' }
+ *       '403':
+ *         description: Account is inactive or user is not a Doctor
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/ErrorResponse' }
+ *       '404':
+ *         description: Doctor profile not found
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/ErrorResponse' }
+ *       '500': { $ref: '#/components/responses/InternalServerError' }
  * /api/doctor/assistance-requests/{requestId}/resources:
  *   get:
  *     tags: [Resource Allocations]

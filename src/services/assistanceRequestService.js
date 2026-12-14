@@ -146,6 +146,14 @@ async function createForAssignedPatient(
   });
 }
 
+// The Doctor's own submissions. No active assignment is needed: a request stays
+// listed after the assignment ends, without opening the Patient's record.
+async function listForDoctor(user) {
+  const doctor = await getDoctorOrThrow(user.id);
+
+  return assistanceRequestModel.listByDoctorId(doctor.id);
+}
+
 async function listOwnRequests(user) {
   const patient = await getPatientProfileOrThrow(user.id);
 
@@ -354,6 +362,7 @@ module.exports = {
   getForNgo,
   getOwnRequest,
   listForAdmin,
+  listForDoctor,
   listForNgo,
   listOwnRequests,
   updateStatusForNgo,
