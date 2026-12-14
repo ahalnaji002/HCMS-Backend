@@ -37,6 +37,10 @@ const EMERGENCY_STATUS_TRANSITIONS = new Set([
   "ASSIGNED:IN_PROGRESS",
   "IN_PROGRESS:RESOLVED",
 ]);
+// Shared by the Patient, Doctor and Admin notifications about a status change.
+const ASSISTANCE_STATUS_TITLE = "Assistance Request status updated";
+const assistanceStatusMessage = (id, status) =>
+  `Assistance Request #${id} is now ${status}.`;
 
 class NotificationNotFoundError extends NotFoundError {
   constructor(message) {
@@ -328,8 +332,8 @@ const ADMIN_EVENTS = Object.freeze({
   },
   ADMIN_ASSISTANCE_REQUEST_STATUS_CHANGED: {
     referenceType: "ASSISTANCE_REQUEST",
-    title: "Assistance Request status updated",
-    message: (id, status) => `Assistance Request #${id} is now ${status}.`,
+    title: ASSISTANCE_STATUS_TITLE,
+    message: assistanceStatusMessage,
   },
 });
 
@@ -513,8 +517,8 @@ async function notifyAssistanceRequestStatusChanged(
   }
 
   const notification = {
-    title: "Assistance Request status updated",
-    message: `Assistance Request #${assistanceRequest.id} is now ${nextStatus}.`,
+    title: ASSISTANCE_STATUS_TITLE,
+    message: assistanceStatusMessage(assistanceRequest.id, nextStatus),
     type: "ASSISTANCE_REQUEST",
     event: "ASSISTANCE_REQUEST_STATUS_CHANGED",
     event_status: nextStatus,
