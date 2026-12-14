@@ -94,6 +94,8 @@ router.post(
   assistanceRequestController.createForAssignedPatient,
 );
 
+router.get("/assistance-requests", assistanceRequestController.listForDoctor);
+
 router.get(
   "/assistance-requests/:requestId/resources",
   validateResourceRequestId,

@@ -83,6 +83,21 @@ function findByIdForUpdate(requestId, connection) {
     .first();
 }
 
+function listByDoctorId(doctorId, connection = db) {
+  return connection("assistance_requests")
+    .leftJoin("patients", "patients.id", "assistance_requests.patient_id")
+    .leftJoin("users as patient_users", "patient_users.id", "patients.user_id")
+    .leftJoin("ngos", "ngos.id", "assistance_requests.ngo_id")
+    .select(
+      ...ASSISTANCE_REQUEST_COLUMNS.map((column) => `assistance_requests.${column}`),
+      "patient_users.full_name as patient_name",
+      "ngos.organization_name as ngo_name",
+    )
+    .where("assistance_requests.doctor_id", doctorId)
+    .orderBy("assistance_requests.submitted_at", "desc")
+    .orderBy("assistance_requests.id", "desc");
+}
+
 function listByNgoId(ngoId, connection = db) {
   return connection("assistance_requests")
     .select(ASSISTANCE_REQUEST_COLUMNS)
@@ -183,6 +198,7 @@ module.exports = {
   hasResourceAllocation,
   listAll,
   listAllForAdmin,
+  listByDoctorId,
   listByNgoId,
   listByPatientId,
   updateStatusConditionally,

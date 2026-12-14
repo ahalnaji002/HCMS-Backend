@@ -190,6 +190,7 @@ above.
 | Method | Route | Access | Request/input | Success `data` | Important restriction |
 |---|---|---|---|---|---|
 | `POST` | `/api/doctor/patients/:patientId/assistance-requests` | `DOCTOR` | `request_type`, `description` | `assistance_request` | Requires an `ACTIVE` assignment to the Patient |
+| `GET` | `/api/doctor/assistance-requests` | `DOCTOR` | None | `assistance_requests` | Own submitted requests only |
 | `GET` | `/api/patient/assistance-requests` | `PATIENT` | None | `assistance_requests` | Own requests only |
 | `GET` | `/api/patient/assistance-requests/:requestId` | `PATIENT` | `requestId` | `assistance_request` | Own request only |
 | `GET` | `/api/admin/assistance-requests` | `ADMIN` | None | `assistance_requests` | Lists all requests |
@@ -438,6 +439,7 @@ cancels its `PENDING` Reminders (see [Reminders](#reminders)).
 
 ```http
 POST /api/doctor/patients/:patientId/assistance-requests
+GET  /api/doctor/assistance-requests
 GET  /api/patient/assistance-requests
 GET  /api/patient/assistance-requests/:requestId
 GET  /api/admin/assistance-requests
@@ -465,6 +467,13 @@ The server derives `patient_id` from the route and `doctor_id` from the
 authenticated Doctor profile. New requests use `ngo_id = NULL` and
 `status = PENDING`; IDs, status, NGO assignment, review fields, and timestamps
 cannot be supplied by the client.
+
+`GET /api/doctor/assistance-requests` requires an authenticated `DOCTOR` and
+returns only the requests that Doctor submitted, ordered by `submitted_at DESC,
+id DESC`. Each item adds `patient_name` and `ngo_name` (`null` while
+unassigned) to the Assistance Request fields. A request stays listed after the
+Doctor's assignment to the Patient has ended; this grants no access to the
+Patient's record. A user without a Doctor profile receives `404`.
 
 Patient routes require an authenticated `PATIENT` and provide read-only access
 to that Patient's own Assistance Requests. Lists are ordered newest first by

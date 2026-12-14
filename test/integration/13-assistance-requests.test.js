@@ -9,6 +9,8 @@ const {
   createUser,
   tokenFor,
   insertActiveAssignment,
+  insertAssignment,
+  createSecondDoctor,
   insertAssistanceRequest,
   createSecondPatientForAssistanceRequests,
   getPrimaryNgoProfile,
@@ -1390,4 +1392,101 @@ test("Resource Allocation creation racing with completion preserves a consistent
   const storedRequest = await db("assistance_requests").where({ id: assistanceRequest.id }).first();
   const count = Number((await db("resource_allocations").where({ assistance_request_id: assistanceRequest.id }).count({ count: "*" }).first()).count);
   assert.ok(storedRequest.status !== "COMPLETED" || count > 0);
+});
+
+function listSubmittedRequests(user) {
+  return request(app)
+    .get("/api/doctor/assistance-requests")
+    .set("Authorization", `Bearer ${tokenFor(user)}`);
+}
+
+test("Doctor lists own submitted Assistance Requests with patient and NGO names", async () => {
+  const ngo = await getPrimaryNgoProfile();
+  const unassigned = await insertAssistanceRequest({
+    submitted_at: "2026-09-02 10:00:00",
+  });
+  const assigned = await insertAssistanceRequest({
+    ngo_id: ngo.id,
+    submitted_at: "2026-09-01 10:00:00",
+  });
+
+  const response = await listSubmittedRequests(users.doctor);
+
+  assert.equal(response.status, 200);
+  const [first, second] = response.body.data.assistance_requests;
+  assert.equal(response.body.data.assistance_requests.length, 2);
+  assert.equal(first.id, unassigned.id);
+  assert.equal(first.patient_name, users.patient.full_name);
+  assert.equal(first.ngo_name, null);
+  assert.equal(second.id, assigned.id);
+  assert.equal(second.ngo_name, ngo.organization_name);
+  assert.deepEqual(Object.keys(first).sort(), [
+    "created_at",
+    "description",
+    "doctor_id",
+    "id",
+    "ngo_id",
+    "ngo_name",
+    "patient_id",
+    "patient_name",
+    "request_type",
+    "reviewed_at",
+    "status",
+    "submitted_at",
+    "updated_at",
+  ]);
+});
+
+test("Doctor Assistance Requests are newest first with id as the tie-breaker", async () => {
+  const older = await insertAssistanceRequest({ submitted_at: "2026-09-01 10:00:00" });
+  const tieLow = await insertAssistanceRequest({ submitted_at: "2026-09-03 10:00:00" });
+  const tieHigh = await insertAssistanceRequest({ submitted_at: "2026-09-03 10:00:00" });
+  const middle = await insertAssistanceRequest({ submitted_at: "2026-09-02 10:00:00" });
+
+  const response = await listSubmittedRequests(users.doctor);
+
+  assert.deepEqual(
+    response.body.data.assistance_requests.map((item) => item.id),
+    [tieHigh.id, tieLow.id, middle.id, older.id],
+  );
+});
+
+test("Doctor keeps a submitted request after the assignment ends and another Doctor does not see it", async () => {
+  const submitted = await insertAssistanceRequest();
+  await insertAssignment({ status: "INACTIVE", ended_at: "2026-09-19 10:00:00" });
+  const { user: doctorUser, profile: doctorProfile } = await createSecondDoctor();
+  await insertAssignment({ doctor_id: doctorProfile.id });
+
+  const submitter = await listSubmittedRequests(users.doctor);
+  const otherDoctor = await listSubmittedRequests(doctorUser);
+
+  assert.deepEqual(
+    submitter.body.data.assistance_requests.map((item) => item.id),
+    [submitted.id],
+  );
+  assert.equal(otherDoctor.status, 200);
+  assert.deepEqual(otherDoctor.body.data.assistance_requests, []);
+});
+
+test("Doctor Assistance Request list rejects other roles and anonymous callers", async () => {
+  for (const user of [users.patient, users.ngo, users.admin]) {
+    assert.equal((await listSubmittedRequests(user)).status, 403);
+  }
+
+  const anonymous = await request(app).get("/api/doctor/assistance-requests");
+
+  assert.equal(anonymous.status, 401);
+});
+
+test("Doctor Assistance Request list returns 404 without a Doctor profile", async () => {
+  const user = await createUser({
+    fullName: "Profileless Doctor",
+    email: "profileless.doctor@test.local",
+    role: "DOCTOR",
+  });
+
+  const response = await listSubmittedRequests(user);
+
+  assert.equal(response.status, 404);
+  assert.equal(response.body.message, "Doctor profile not found");
 });
