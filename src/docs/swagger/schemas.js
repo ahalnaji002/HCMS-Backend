@@ -1157,7 +1157,7 @@
  *             $ref: '#/components/schemas/ValidationError'
  *
  *     AuthenticationRequired:
- *       description: Authentication is required or the supplied token is invalid
+ *       description: Authentication is required or the supplied token is invalid or its session has ended
  *       content:
  *         application/json:
  *           schema:

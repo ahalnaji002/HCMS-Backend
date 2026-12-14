@@ -1933,7 +1933,7 @@
         }
       },
       "AuthenticationRequired": {
-        "description": "Authentication is required or the supplied token is invalid",
+        "description": "Authentication is required or the supplied token is invalid or its session has ended",
         "content": {
           "application/json": {
             "schema": {
@@ -2231,7 +2231,7 @@
           "User Management"
         ],
         "summary": "Activate or deactivate a user account (FR-10.1)",
-        "description": "SUSPENDED deactivates an ACTIVE account and ACTIVE re-activates a SUSPENDED one. Applicants (INACTIVE) are activated through Join Requests only. An Administrator cannot change their own account or deactivate the last active Administrator. The change applies from the user's next request and is recorded in the Activity Log as ACTIVATE_USER or DEACTIVATE_USER.\n",
+        "description": "SUSPENDED deactivates an ACTIVE account and ACTIVE re-activates a SUSPENDED one. Applicants (INACTIVE) are activated through Join Requests only. An Administrator cannot change their own account or deactivate the last active Administrator. Suspending ends all of the account's sessions; re-activating does not restore them. The change applies from the user's next request and is recorded in the Activity Log as ACTIVATE_USER or DEACTIVATE_USER.\n",
         "operationId": "updateUserAccountStatus",
         "security": [
           {
