@@ -38,7 +38,10 @@ async function updateOwnProfileHandler(req, res) {
 }
 
 async function changeOwnPasswordHandler(req, res) {
-  await changeOwnPassword(req.user, req.validatedPasswordChange, requestActor(req));
+  await changeOwnPassword(req.user, req.validatedPasswordChange, {
+    actor: requestActor(req),
+    currentSessionId: req.sessionId,
+  });
 
   return res.status(200).json({
     success: true,

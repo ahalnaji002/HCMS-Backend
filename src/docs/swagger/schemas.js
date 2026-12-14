@@ -573,6 +573,7 @@
  *             - DEACTIVATE_USER
  *             - LOGIN_SUCCESS
  *             - LOGIN_FAILED
+ *             - LOGOUT
  *             - CHANGE_PASSWORD
  *             - CREATE_DOCTOR_PATIENT_ASSIGNMENT
  *             - UPDATE_DOCTOR_PATIENT_ASSIGNMENT_STATUS

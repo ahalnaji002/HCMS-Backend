@@ -213,7 +213,7 @@ The Authentication module allows users to securely access the Healthcare Conflic
 - **FR-1.5:** The system shall assign system permissions based on the user's role (Patient, Doctor, NGO, or Administrator).
 - **FR-1.6:** The system shall allow users to securely log out.
 
-> **Note:** The current system uses stateless JWT authentication. Logout is performed by securely removing the locally stored authentication token and authentication state from the client. Issued JWTs are not stored or revoked server-side and remain valid until expiration unless access is denied based on the user's current account state or permissions.
+> **Note:** Authentication uses JWT, and each sign-in is also recorded server-side as a session. Logout ends the current session on the server, so its token is refused from then on, and the client removes the locally stored token and authentication state. Changing the password ends the user's other sessions, and suspending an account ends all of them. The token of an ended session is refused even before it expires.
 
 - **FR-1.7:** The system shall encrypt user passwords before storing them in the database.
 - **FR-1.8:** The system shall prevent unauthorized users from accessing protected resources.

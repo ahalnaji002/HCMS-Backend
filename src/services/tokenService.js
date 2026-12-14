@@ -24,7 +24,8 @@ function getSecret() {
   return secret;
 }
 
-function signToken(user) {
+// sessionId becomes the token's jti, the key of its user_sessions row.
+function signToken(user, sessionId) {
   const secret = getSecret();
   const expiresIn = process.env.JWT_EXPIRES_IN;
   if (typeof expiresIn !== "string" || expiresIn.trim() === "") {
@@ -34,8 +35,13 @@ function signToken(user) {
   return jwt.sign(
     { user_id: user.id, role: user.role },
     secret,
-    { algorithm: ALGORITHM, expiresIn }
+    { algorithm: ALGORITHM, expiresIn, jwtid: sessionId }
   );
+}
+
+// `exp` of a token this service has just signed.
+function getTokenExpiry(token) {
+  return jwt.decode(token).exp;
 }
 
 function verifyToken(token) {
@@ -59,6 +65,8 @@ function verifyToken(token) {
 
   if (
     !validId ||
+    typeof payload.jti !== "string" ||
+    payload.jti.length === 0 ||
     typeof payload.role !== "string" ||
     payload.role.length === 0 ||
     typeof payload.exp !== "number" ||
@@ -73,6 +81,7 @@ function verifyToken(token) {
 module.exports = {
   InvalidTokenError,
   TokenConfigurationError,
+  getTokenExpiry,
   signToken,
   verifyToken,
 };

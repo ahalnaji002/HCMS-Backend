@@ -476,3 +476,41 @@
  *       '500':
  *         $ref: '#/components/responses/InternalServerError'
  */
+
+/**
+ * @openapi
+ * /api/auth/logout:
+ *   post:
+ *     tags:
+ *       - Authentication
+ *     summary: Log out
+ *     description: >
+ *       Ends the current session, so its token is refused from then on. The
+ *       user's other sessions are not affected. Every role; no request body.
+ *       Recorded in the activity log as LOGOUT.
+ *     operationId: logout
+ *
+ *     security:
+ *       - bearerAuth: []
+ *
+ *     responses:
+ *       '200':
+ *         description: Logged out successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               required: [success, message]
+ *               properties:
+ *                 success: { type: boolean, example: true }
+ *                 message: { type: string, example: Logged out successfully }
+ *
+ *       '401':
+ *         $ref: '#/components/responses/AuthenticationRequired'
+ *
+ *       '403':
+ *         $ref: '#/components/responses/AccountNotActive'
+ *
+ *       '500':
+ *         $ref: '#/components/responses/InternalServerError'
+ */

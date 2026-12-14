@@ -1,6 +1,7 @@
 const bcrypt = require("bcryptjs");
 const db = require("../config/database");
 const userModel = require("../models/userModel");
+const userSessionModel = require("../models/userSessionModel");
 const { recordActorEvent } = require("./activityLogService");
 const { BadRequestError, NotFoundError } = require("../utils/apiErrors");
 
@@ -20,9 +21,14 @@ class CurrentPasswordIncorrectError extends BadRequestError {
 /**
  * Changes the signed-in user's password after checking the current one.
  * The row is locked so two changes for the same account run one after the
- * other. Sessions already signed in stay valid until their token expires.
+ * other. Every other Session of the account ends; `currentSessionId`, the one
+ * making the change, is kept.
  */
-async function changeOwnPassword(user, { currentPassword, newPassword }, actor) {
+async function changeOwnPassword(
+  user,
+  { currentPassword, newPassword },
+  { actor, currentSessionId } = {},
+) {
   return db.transaction(async (trx) => {
     const account = await userModel.findByIdWithPasswordHashForUpdate(user.id, trx);
 
@@ -36,6 +42,11 @@ async function changeOwnPassword(user, { currentPassword, newPassword }, actor) 
 
     const passwordHash = await bcrypt.hash(newPassword, PASSWORD_SALT_ROUNDS);
     await userModel.updatePasswordHash(account.id, passwordHash, trx);
+    await userSessionModel.deleteByUserId(
+      account.id,
+      { exceptId: currentSessionId },
+      trx,
+    );
     await recordActorEvent(actor, "CHANGE_PASSWORD", account.id, trx);
   });
 }

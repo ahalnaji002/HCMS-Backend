@@ -75,6 +75,10 @@ const EVENT_DEFINITIONS = Object.freeze({
     description: (id) =>
       id ? `Failed sign-in for User #${id}.` : "Failed sign-in for an unknown email.",
   },
+  LOGOUT: {
+    entityType: "USER",
+    description: (id) => `User #${id} signed out.`,
+  },
   CHANGE_PASSWORD: {
     entityType: "USER",
     description: (id) => `User #${id} changed their password.`,

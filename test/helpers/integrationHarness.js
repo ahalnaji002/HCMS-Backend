@@ -100,6 +100,13 @@ async function createUser({
     phone,
   });
 
+  // The Session behind tokenFor(user), so tests need no sign-in request.
+  await db("user_sessions").insert({
+    id: testSessionId(id),
+    user_id: id,
+    expires_at: db.raw("CURRENT_TIMESTAMP + INTERVAL 1 DAY"),
+  });
+
   return db("users").where({ id }).first();
 }
 
@@ -170,8 +177,12 @@ async function createFixtures() {
   };
 }
 
+function testSessionId(userId) {
+  return `test-session-${userId}`;
+}
+
 function tokenFor(user) {
-  return signToken(user);
+  return signToken(user, testSessionId(user.id));
 }
 
 function patientRegistration(overrides = {}) {

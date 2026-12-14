@@ -35,7 +35,7 @@ Access is controlled through authentication, role-based permissions, and resourc
 
 ## Features
 
-- **Identity and access:** Patient, Doctor, and NGO registration; JWT login; role-based authorization; join-request approval and rejection; role-specific profiles.
+- **Identity and access:** Patient, Doctor, and NGO registration; JWT login and server-side logout; role-based authorization; join-request approval and rejection; role-specific profiles.
 - **Patient intake and coordination:** Self-reported intake, administrative review and correction requests, doctor availability and workload information, doctor–patient assignments, and per-doctor diagnoses.
 - **Clinical workflows:** Medical records, doctor-owned medical notes, treatment plans, medications, and appointments with role-appropriate access.
 - **Assistance and emergencies:** Emergency alerts, NGO assistance requests, and resource allocations.

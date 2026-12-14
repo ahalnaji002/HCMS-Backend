@@ -1,4 +1,5 @@
 const userModel = require("../models/userModel");
+const userSessionModel = require("../models/userSessionModel");
 const { InvalidTokenError, verifyToken } = require("../services/tokenService");
 
 function authenticationRequired(res) {
@@ -33,6 +34,12 @@ async function authenticate(req, res, next) {
       });
     }
 
+    // A token is only good while its Session exists (FR-1.6).
+    if (!(await userSessionModel.exists(payload.jti, user.id))) {
+      return authenticationRequired(res);
+    }
+
+    req.sessionId = payload.jti;
     // Use the current database role and safe fields, not stale token claims.
     req.user = user;
     return next();
