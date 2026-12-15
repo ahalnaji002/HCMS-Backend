@@ -36,7 +36,28 @@ function listByMedicalRecordAndDoctor(
     .orderBy("id", "asc");
 }
 
+// Newest first; the id breaks ties between notes written in the same second.
+function listLatestByMedicalRecordAndDoctor(
+  medicalRecordId,
+  doctorId,
+  limit,
+  connection = db,
+) {
+  return connection("medical_notes")
+    .select(MEDICAL_NOTE_COLUMNS)
+    .where({
+      medical_record_id: medicalRecordId,
+      doctor_id: doctorId,
+    })
+    .orderBy([
+      { column: "created_at", order: "desc" },
+      { column: "id", order: "desc" },
+    ])
+    .limit(limit);
+}
+
 module.exports = {
   create,
+  listLatestByMedicalRecordAndDoctor,
   listByMedicalRecordAndDoctor,
 };
