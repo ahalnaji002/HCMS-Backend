@@ -9,6 +9,7 @@ const {
   tokenFor,
   insertActiveAssignment,
   createSecondDoctor,
+  createSecondPatient,
   insertMedicalNote,
   insertTreatmentPlan,
   insertTreatmentMedication,
@@ -291,7 +292,6 @@ test("Progress shows another Doctor's plans but not their medical notes", async 
 
 test("Progress keeps other patients' data out", async () => {
   await insertActiveAssignment();
-  const { createSecondPatient } = require("../helpers/integrationHarness");
   const other = await createSecondPatient();
   await insertTreatmentPlan({ title: "Other patient plan", patient_id: other.profile.id });
 
