@@ -12,6 +12,7 @@ const resourceAllocationController = require("../controllers/resourceAllocationC
 const emergencyAlertController = require("../controllers/emergencyAlertController");
 const dashboardReportController = require("../controllers/dashboardReportController");
 const patientIntakeController = require("../controllers/patientIntakeController");
+const doctorPatientProgressController = require("../controllers/doctorPatientProgressController");
 const doctorDiagnosisController = require("../controllers/doctorDiagnosisController");
 const { validateCreateDoctorDiagnosis } = require("../middleware/validateDoctorDiagnosis");
 
@@ -85,6 +86,12 @@ router.post(
   validatePatientId,
   validateCreateDoctorDiagnosis,
   doctorDiagnosisController.createForAssignedPatient,
+);
+
+router.get(
+  "/patients/:patientId/progress",
+  validatePatientId,
+  doctorPatientProgressController.showForAssignedPatient,
 );
 
 router.post(

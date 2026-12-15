@@ -3025,6 +3025,46 @@
                   }
                 }
               ]
+            },
+            {
+              "name": "Get Patient Progress",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/doctor/patients/:patientId/progress",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "doctor",
+                    "patients",
+                    ":patientId",
+                    "progress"
+                  ],
+                  "variable": [
+                    {
+                      "key": "patientId",
+                      "value": "{{patientId}}"
+                    }
+                  ]
+                },
+                "description": "Read-only Progress of an assigned Patient in one response, built from Treatment Plans, appointments, medications and Medical Notes that HCMS already keeps. Requires an ACTIVE assignment to the authenticated Doctor; it is refused once the assignment has ended. A Patient with no data returns 200 with zero counts and empty lists. Overdue and upcoming appointments are computed at read time in local Asia/Hebron time. It does not say whether the Patient took a medication or came to a visit. Medical Notes are the requesting Doctor's own only; plans of all Doctors are included. Nothing is written or logged.\n\n\noperationId: getAssignedPatientProgress"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status is 200\", function () {",
+                      "  pm.response.to.have.status(200);",
+                      "});"
+                    ]
+                  }
+                }
+              ]
             }
           ]
         },

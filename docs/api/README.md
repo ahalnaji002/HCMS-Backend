@@ -371,6 +371,34 @@ Invalid unsigned-BIGINT IDs return `400`, a missing Patient returns `404`, and
 a missing or inactive assignment returns `403`. Responses contain safe Patient
 profile fields only.
 
+### Patient Progress
+
+```http
+GET /api/doctor/patients/:patientId/progress
+```
+
+Requires `DOCTOR` and an `ACTIVE` assignment to the Patient (`403` otherwise,
+also after the assignment ended; `404` for a missing Patient; `401` without a
+token). Read-only: nothing is written or logged, and there are no query
+parameters or pagination. The response is `data.progress`:
+
+- `summary`: `treatment_plans` (`total`, `active`, `completed`, `cancelled`),
+  `appointments` (`total`, `completed`, `cancelled`, `overdue`, `upcoming`) and
+  `last_completed_appointment_date` (`YYYY-MM-DD HH:mm:ss`, or `null`).
+- `plans[]`: every Treatment Plan of the Patient, from any Doctor, with
+  `status`, dates, `appointment_counts` and `medications[]`.
+- `current_medications[]`: medications of `ACTIVE` plans only, each with
+  `treatment_plan_title`. The free-text `duration` is not interpreted.
+- `upcoming_appointments[]`: the nearest 5 `SCHEDULED` appointments dated now
+  or later, in date order, each with `treatment_plan_title`.
+- `recent_medical_notes[]`: the latest 5 Medical Notes written by the
+  requesting Doctor, newest first, without an author.
+
+An Overdue Appointment is `SCHEDULED` with a date and time already past, in
+local Asia/Hebron time; it is not a stored status and does not mean the Patient
+did not come. HCMS does not track whether a medication was taken. A Patient with
+no data gets `200` with zero counts, `null` and empty lists.
+
 ## Medical Records and Notes
 
 ```http

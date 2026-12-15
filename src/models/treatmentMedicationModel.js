@@ -32,6 +32,13 @@ function listByPlanId(planId, connection = db) {
     .orderBy("id", "asc");
 }
 
+function listByPlanIds(planIds, connection = db) {
+  return connection("treatment_medications")
+    .select(TREATMENT_MEDICATION_COLUMNS)
+    .whereIn("treatment_plan_id", planIds)
+    .orderBy("id", "asc");
+}
+
 function findById(medicationId, connection = db) {
   return connection("treatment_medications")
     .select(TREATMENT_MEDICATION_COLUMNS)
@@ -83,5 +90,6 @@ module.exports = {
   findById,
   findByIdAndPlanId,
   listByPlanId,
+  listByPlanIds,
   updateByIdAndPlanId,
 };

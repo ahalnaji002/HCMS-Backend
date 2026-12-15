@@ -741,6 +741,227 @@
           }
         }
       },
+      "ProgressAppointmentCounts": {
+        "type": "object",
+        "description": "Appointments by outcome. overdue and upcoming are computed at read time in local Asia/Hebron time.",
+        "required": [
+          "total",
+          "completed",
+          "cancelled",
+          "overdue",
+          "upcoming"
+        ],
+        "properties": {
+          "total": {
+            "type": "integer"
+          },
+          "completed": {
+            "type": "integer"
+          },
+          "cancelled": {
+            "type": "integer"
+          },
+          "overdue": {
+            "type": "integer",
+            "description": "Overdue Appointments, still SCHEDULED although the date and time have passed. Not a missed or no-show count."
+          },
+          "upcoming": {
+            "type": "integer",
+            "description": "SCHEDULED appointments whose date and time are now or later."
+          }
+        }
+      },
+      "ProgressPlan": {
+        "type": "object",
+        "required": [
+          "id",
+          "doctor_id",
+          "title",
+          "general_instructions",
+          "status",
+          "start_date",
+          "end_date",
+          "appointment_counts",
+          "medications"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "doctor_id": {
+            "type": "integer"
+          },
+          "title": {
+            "type": "string"
+          },
+          "general_instructions": {
+            "type": "string",
+            "nullable": true
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ACTIVE",
+              "COMPLETED",
+              "CANCELLED"
+            ]
+          },
+          "start_date": {
+            "type": "string",
+            "format": "date"
+          },
+          "end_date": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "appointment_counts": {
+            "$ref": "#/components/schemas/ProgressAppointmentCounts"
+          },
+          "medications": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TreatmentMedication"
+            }
+          }
+        }
+      },
+      "PatientProgress": {
+        "type": "object",
+        "required": [
+          "summary",
+          "plans",
+          "current_medications",
+          "upcoming_appointments",
+          "recent_medical_notes"
+        ],
+        "properties": {
+          "summary": {
+            "type": "object",
+            "required": [
+              "treatment_plans",
+              "appointments",
+              "last_completed_appointment_date"
+            ],
+            "properties": {
+              "treatment_plans": {
+                "type": "object",
+                "required": [
+                  "total",
+                  "active",
+                  "completed",
+                  "cancelled"
+                ],
+                "properties": {
+                  "total": {
+                    "type": "integer"
+                  },
+                  "active": {
+                    "type": "integer"
+                  },
+                  "completed": {
+                    "type": "integer"
+                  },
+                  "cancelled": {
+                    "type": "integer"
+                  }
+                }
+              },
+              "appointments": {
+                "$ref": "#/components/schemas/ProgressAppointmentCounts"
+              },
+              "last_completed_appointment_date": {
+                "type": "string",
+                "nullable": true,
+                "pattern": "^\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2}$",
+                "description": "Local Asia/Hebron time of the latest COMPLETED appointment; null when there is none."
+              }
+            }
+          },
+          "plans": {
+            "type": "array",
+            "description": "All Treatment Plans of the Patient, from any Doctor.",
+            "items": {
+              "$ref": "#/components/schemas/ProgressPlan"
+            }
+          },
+          "current_medications": {
+            "type": "array",
+            "description": "Medications of ACTIVE Treatment Plans only. The free-text duration is not interpreted.",
+            "items": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/TreatmentMedication"
+                },
+                {
+                  "type": "object",
+                  "required": [
+                    "treatment_plan_title"
+                  ],
+                  "properties": {
+                    "treatment_plan_title": {
+                      "type": "string"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          "upcoming_appointments": {
+            "type": "array",
+            "maxItems": 5,
+            "description": "The nearest 5 SCHEDULED appointments dated now or later, in date order.",
+            "items": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/TreatmentAppointment"
+                },
+                {
+                  "type": "object",
+                  "required": [
+                    "treatment_plan_title"
+                  ],
+                  "properties": {
+                    "treatment_plan_title": {
+                      "type": "string"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          "recent_medical_notes": {
+            "type": "array",
+            "maxItems": 5,
+            "description": "The latest 5 Medical Notes written by the requesting Doctor for this Patient, newest first. No author is included.",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "note",
+                "created_at",
+                "updated_at"
+              ],
+              "properties": {
+                "id": {
+                  "type": "integer"
+                },
+                "note": {
+                  "type": "string"
+                },
+                "created_at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "updated_at": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              }
+            }
+          }
+        }
+      },
       "NgoDashboard": {
         "type": "object",
         "required": [
@@ -9612,6 +9833,91 @@
                       "properties": {
                         "patient": {
                           "$ref": "#/components/schemas/AssignedPatient"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ValidationError"
+          },
+          "401": {
+            "$ref": "#/components/responses/AuthenticationRequired"
+          },
+          "403": {
+            "description": "Account is inactive, user is not a Doctor, or an ACTIVE assignment is required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Patient or Doctor profile not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      }
+    },
+    "/api/doctor/patients/{patientId}/progress": {
+      "get": {
+        "tags": [
+          "Assigned Patients"
+        ],
+        "summary": "Get Patient Progress",
+        "description": "Read-only Progress of an assigned Patient in one response, built from Treatment Plans, appointments, medications and Medical Notes that HCMS already keeps. Requires an ACTIVE assignment to the authenticated Doctor; it is refused once the assignment has ended. A Patient with no data returns 200 with zero counts and empty lists. Overdue and upcoming appointments are computed at read time in local Asia/Hebron time. It does not say whether the Patient took a medication or came to a visit. Medical Notes are the requesting Doctor's own only; plans of all Doctors are included. Nothing is written or logged.\n",
+        "operationId": "getAssignedPatientProgress",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "patientId",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Patient Progress retrieved successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Patient Progress retrieved successfully"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "progress": {
+                          "$ref": "#/components/schemas/PatientProgress"
                         }
                       }
                     }
