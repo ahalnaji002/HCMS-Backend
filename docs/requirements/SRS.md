@@ -195,6 +195,7 @@ The system interfaces include:
 - RESTful API for communication between the frontend and backend.
 - JSON Web Token (JWT) for secure user authentication and authorization.
 - Modern Web Browsers (such as Google Chrome, Mozilla Firefox, Microsoft Edge, and Safari) for accessing the web application.
+- An SMTP email service for sending email notifications.
 
 # 4. System Features (Functional Requirements)
 
@@ -324,6 +325,7 @@ The system shall facilitate communication between patients and doctors and provi
 - **FR-8.3:** The system shall notify users about emergency alerts when applicable.
 - **FR-8.4:** The system shall notify users about assistance request status updates.
 - **FR-8.5:** The system shall store communication history.
+- **FR-8.6:** The system shall send an email notification to every active administrator when a new emergency alert is submitted, and to the doctor when an administrator assigns an emergency alert or a patient to that doctor, including a reactivated patient assignment. These emails shall contain no patient information, and a delivery failure shall not fail the action that caused them.
 
 ## 4.9 Reporting & Dashboard
 
@@ -419,7 +421,7 @@ The Healthcare Conflict Management System (HCMS) shall operate according to the 
 The Healthcare Conflict Management System (HCMS) has been designed to support future improvements and additional features. Possible enhancements include:
 
 - Integration with hospital information systems.
-- SMS and email notification services.
+- SMS notification services.
 - Video consultation between doctors and patients.
 - Mobile application support.
 - Advanced analytics and reporting dashboards.
