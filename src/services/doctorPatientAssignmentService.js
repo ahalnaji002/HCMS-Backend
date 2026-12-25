@@ -8,6 +8,7 @@ const { ConflictError, NotFoundError } = require("../utils/apiErrors");
 const { listWithOptionalPagination } = require("../utils/pagination");
 const { recordActorEvent } = require("./activityLogService");
 const notificationService = require("./notificationService");
+const mailService = require("./mailService");
 
 class DoctorNotFoundError extends NotFoundError {
   constructor() {
@@ -187,6 +188,13 @@ async function updateDoctorPatientAssignmentStatus(id, status, actor = null) {
   });
 }
 
+// The email carries no patient data, so it takes nothing from the assignment.
+const PATIENT_ASSIGNED_EMAIL = Object.freeze({
+  subject: "HCMS: New patient assigned to you",
+  text: "A patient has been assigned to you.",
+});
+
+// The Doctor is emailed only once the assignment has committed.
 async function createDoctorPatientAssignment(input, actor = null) {
   if (
     typeof input.assignment_reason !== "string" ||
@@ -195,7 +203,8 @@ async function createDoctorPatientAssignment(input, actor = null) {
     throw new AssignmentReasonRequiredError();
   }
 
-  return db.transaction(async (trx) => {
+  let doctorEmail;
+  const created = await db.transaction(async (trx) => {
     /*
      * Lock the doctor and patient rows before checking for an existing
      * ACTIVE assignment.
@@ -225,6 +234,7 @@ async function createDoctorPatientAssignment(input, actor = null) {
     ) {
       throw new DoctorNotActiveError();
     }
+    doctorEmail = doctorUser.email;
 
     if (doctor.availability === "UNAVAILABLE") {
       throw new DoctorUnavailableError();
@@ -281,6 +291,9 @@ async function createDoctorPatientAssignment(input, actor = null) {
     );
     return assignment;
   });
+
+  mailService.sendInBackground(() => [doctorEmail], PATIENT_ASSIGNED_EMAIL);
+  return created;
 }
 
 module.exports = {
