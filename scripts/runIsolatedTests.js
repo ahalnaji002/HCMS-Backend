@@ -71,6 +71,10 @@ async function main() {
       NODE_ENV: "test",
       TEST_DB_NAME: temporaryDatabase,
       HCMS_ISOLATED_TEST_DB: "1",
+      // Empty, not deleted, so dotenv does not reload them from .env.
+      EMAIL_USER: "",
+      EMAIL_PASS: "",
+      EMAIL_REDIRECT_TO: "",
     };
     const knexCli = require.resolve("knex/bin/cli.js");
 

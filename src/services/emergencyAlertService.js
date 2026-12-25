@@ -5,6 +5,7 @@ const doctorModel = require("../models/doctorModel");
 const userModel = require("../models/userModel");
 const notificationService = require("./notificationService");
 const activityLogService = require("./activityLogService");
+const mailService = require("./mailService");
 const { BadRequestError, ConflictError, NotFoundError } = require("../utils/apiErrors");
 const { isEmergencyEligibleSpecialization } = require("../utils/specializations");
 const { listWithOptionalPagination } = require("../utils/pagination");
@@ -54,9 +55,16 @@ async function getPatientProfileOrThrow(userId) {
   return patient;
 }
 
-// The alert and the administrators' notifications are saved together.
-function createAlertAndNotifyAdmins(alert) {
-  return db.transaction(async (trx) => {
+// The email carries no patient data, so it takes nothing from the alert.
+const NEW_ALERT_EMAIL = Object.freeze({
+  subject: "HCMS: New Emergency Alert",
+  text: "A new Emergency Alert is waiting for a Doctor.",
+});
+
+// The alert and the administrators' notifications are saved together; they are
+// emailed only once that has committed.
+async function createAlertAndNotifyAdmins(alert) {
+  const createdAlert = await db.transaction(async (trx) => {
     const created = await emergencyAlertModel.create(alert, trx);
     await notificationService.notifyAdmins(
       "ADMIN_EMERGENCY_ALERT_CREATED",
@@ -65,6 +73,12 @@ function createAlertAndNotifyAdmins(alert) {
     );
     return created;
   });
+
+  mailService.sendInBackground(
+    () => userModel.listActiveAdminEmails(),
+    NEW_ALERT_EMAIL,
+  );
+  return createdAlert;
 }
 
 async function createPublicAlert(alertData) {

@@ -39,6 +39,7 @@
     "jsonwebtoken": "^9.0.3",
     "knex": "^3.3.0",
     "mysql2": "^3.24.6",
+    "nodemailer": "^11.2.0",
     "swagger-ui-express": "^5.0.1"
   },
   "devDependencies": {
