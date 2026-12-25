@@ -45,7 +45,7 @@ function settle() {
   return new Promise((resolve) => setTimeout(resolve, 200));
 }
 
-function createSecondAdmin(overrides = {}) {
+function createAdmin(overrides = {}) {
   return createUser({
     fullName: "Second Admin",
     email: "second.admin@example.org",
@@ -82,8 +82,8 @@ afterEach(() => {
 });
 
 test("a public alert emails each ACTIVE administrator and nobody else", async () => {
-  await createSecondAdmin();
-  await createSecondAdmin({
+  await createAdmin();
+  await createAdmin({
     email: "inactive.admin@example.org",
     accountStatus: "INACTIVE",
   });
@@ -190,7 +190,7 @@ test("nothing is sent without credentials", async () => {
 
 test("the redirect setting receives every email, .test recipients included", async () => {
   process.env.EMAIL_REDIRECT_TO = "demo.inbox@example.org";
-  await createSecondAdmin({ email: "admin@demo.hcms.test" });
+  await createAdmin({ email: "admin@demo.hcms.test" });
   const emailArrived = useFakeTransport();
 
   await postPublicAlert();
@@ -203,7 +203,7 @@ test("the redirect setting receives every email, .test recipients included", asy
 });
 
 test("without a redirect, .test addresses are skipped", async () => {
-  await createSecondAdmin({ email: "admin@demo.hcms.TEST" });
+  await createAdmin({ email: "admin@demo.hcms.TEST" });
   const emailArrived = useFakeTransport();
 
   await postPublicAlert();

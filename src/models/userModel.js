@@ -151,20 +151,19 @@ async function countActiveAdminsForUpdate(connection) {
   return rows.length;
 }
 
-// Recipients of administrator notifications.
-function listActiveAdminIds(connection = db) {
+// Recipients of administrator notifications and emails.
+function activeAdmins(connection) {
   return connection("users")
     .where({ role: "ADMIN", account_status: "ACTIVE" })
-    .orderBy("id", "asc")
-    .pluck("id");
+    .orderBy("id", "asc");
 }
 
-// Recipients of administrator emails.
+function listActiveAdminIds(connection = db) {
+  return activeAdmins(connection).pluck("id");
+}
+
 function listActiveAdminEmails(connection = db) {
-  return connection("users")
-    .where({ role: "ADMIN", account_status: "ACTIVE" })
-    .orderBy("id", "asc")
-    .pluck("email");
+  return activeAdmins(connection).pluck("email");
 }
 
 module.exports = {

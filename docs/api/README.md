@@ -705,7 +705,13 @@ back together. Visitor Emergency Alerts have no registered Patient recipient;
 their Doctor status transitions still succeed but create no Patient
 Notification. A new Message notifies its receiver (see Messages). Resource
 Allocation activity does not create Notifications, and this API does not
-provide SMS, email, push, deletion, filtering, or pagination.
+provide SMS, push, deletion, filtering, or pagination.
+
+A new Emergency Alert (public or patient) also emails every `ACTIVE`
+administrator. The email is in English, links to the site and carries no
+patient data. It is sent after the alert is saved, the response does not wait
+for it, and a mail failure does not change the response. No other event sends
+email.
 
 Malformed IDs or non-empty PATCH bodies return `400`; missing authentication
 returns `401`; and missing or non-owned Notifications return `404`.
