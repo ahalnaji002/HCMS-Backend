@@ -159,8 +159,17 @@ function listActiveAdminIds(connection = db) {
     .pluck("id");
 }
 
+// Recipients of administrator emails.
+function listActiveAdminEmails(connection = db) {
+  return connection("users")
+    .where({ role: "ADMIN", account_status: "ACTIVE" })
+    .orderBy("id", "asc")
+    .pluck("email");
+}
+
 module.exports = {
   listActiveAdminIds,
+  listActiveAdminEmails,
   listForAdmin,
   countActiveAdminsForUpdate,
   findById,
