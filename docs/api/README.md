@@ -710,8 +710,12 @@ provide SMS, push, deletion, filtering, or pagination.
 A new Emergency Alert (public or patient) also emails every `ACTIVE`
 administrator. The email is in English, links to the site and carries no
 patient data. It is sent after the alert is saved, the response does not wait
-for it, and a mail failure does not change the response. No other event sends
-email.
+for it, and a mail failure does not change the response.
+
+Under the same rules, two Admin actions email the assigned Doctor and nobody
+else: assigning an Emergency Alert, and creating a Doctor-Patient Assignment.
+A refused request sends nothing. Changing an existing assignment's status sends
+no email, and neither does any other event.
 
 Malformed IDs or non-empty PATCH bodies return `400`; missing authentication
 returns `401`; and missing or non-owned Notifications return `404`.
