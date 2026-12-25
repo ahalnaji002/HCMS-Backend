@@ -1,7 +1,6 @@
-const { test, beforeEach, afterEach } = require("node:test");
+const { test } = require("node:test");
 const assert = require("node:assert/strict");
 
-const mailService = require("../../src/services/mailService");
 const notificationService = require("../../src/services/notificationService");
 const {
   request,
@@ -14,36 +13,16 @@ const {
   tokenFor,
   registerIntegrationHooks,
 } = require("../helpers/integrationHarness");
+const {
+  PRIVATE_DETAILS,
+  sent,
+  registerMailHooks,
+  useFakeTransport,
+  settle,
+} = require("../helpers/fakeMail");
 
 registerIntegrationHooks();
-
-const MAIL_SETTINGS = ["EMAIL_USER", "EMAIL_PASS", "EMAIL_REDIRECT_TO", "APP_URL"];
-const PRIVATE_DETAILS = {
-  phone: "0598765432",
-  location: "Rimal Street shelter",
-  description: "Severe bleeding after a fall",
-};
-
-let previousSettings;
-let sent;
-
-// Records every message; `outcome` decides how the fake server answers.
-function useFakeTransport({ outcome = async () => {} } = {}) {
-  const arrived = createDeferred();
-  mailService.setTransport({
-    sendMail(message) {
-      sent.push(message);
-      arrived.resolve();
-      return outcome(message);
-    },
-  });
-  return () => waitForBounded(arrived.promise, 3000, "an email");
-}
-
-// Sending runs after the response, so give it time before asserting silence.
-function settle() {
-  return new Promise((resolve) => setTimeout(resolve, 200));
-}
+registerMailHooks();
 
 async function insertPendingAlert(overrides = {}) {
   const [id] = await db("emergency_alerts").insert({
@@ -113,25 +92,6 @@ const ASSIGNMENTS = [
       assignPatient(doctorId ? { doctor_id: doctorId } : {}),
   },
 ];
-
-beforeEach(() => {
-  previousSettings = Object.fromEntries(
-    MAIL_SETTINGS.map((name) => [name, process.env[name]]),
-  );
-  process.env.EMAIL_USER = "sender@example.org";
-  process.env.EMAIL_PASS = "app-password-secret";
-  process.env.EMAIL_REDIRECT_TO = "";
-  process.env.APP_URL = "https://hcms.example.org";
-  sent = [];
-});
-
-afterEach(() => {
-  mailService.setTransport(null);
-  for (const [name, value] of Object.entries(previousSettings)) {
-    if (value === undefined) delete process.env[name];
-    else process.env[name] = value;
-  }
-});
 
 for (const assignment of ASSIGNMENTS) {
   test(`assigning ${assignment.name} emails the assigned Doctor only`, async () => {
