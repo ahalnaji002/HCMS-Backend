@@ -1,6 +1,7 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
 
+const patientIntakeModel = require("../../src/models/patientIntakeModel");
 const notificationService = require("../../src/services/notificationService");
 const {
   request,
@@ -55,6 +56,25 @@ function assignPatient(overrides = {}) {
     });
 }
 
+async function insertInactiveAssignment(doctorId = users.doctorProfile.id) {
+  const [id] = await db("doctor_patient_assignments").insert({
+    doctor_id: doctorId,
+    patient_id: users.patientProfile.id,
+    assignment_reason: "Recurring chest pain",
+    notes: "Allergic to penicillin",
+    status: "INACTIVE",
+    ended_at: db.fn.now(),
+  });
+  return id;
+}
+
+function setAssignmentStatus(assignmentId, status) {
+  return request(app)
+    .patch(`/api/admin/doctor-patient-assignments/${assignmentId}/status`)
+    .set("Authorization", `Bearer ${tokenFor(users.admin)}`)
+    .send({ status });
+}
+
 function assertNamesTheEventWithoutPatientData(message, subjectPattern) {
   assert.match(message.subject, subjectPattern);
   assert.match(message.text, /https:\/\/hcms\.example\.org/);
@@ -77,7 +97,7 @@ const ASSIGNMENTS = [
     name: "an Emergency Alert",
     subject: /emergency alert/i,
     successStatus: 200,
-    lastWrite: "notifyPatientEmergencyDoctorAssigned",
+    lastWrite: [notificationService, "notifyPatientEmergencyDoctorAssigned"],
     prepare: async () => {
       const alertId = await insertPendingAlert();
       return (doctorId) => assignAlert(alertId, doctorId);
@@ -87,9 +107,17 @@ const ASSIGNMENTS = [
     name: "a patient",
     subject: /patient/i,
     successStatus: 201,
-    lastWrite: "notifyDoctorCarePatientAssigned",
+    lastWrite: [notificationService, "notifyDoctorCarePatientAssigned"],
     prepare: async () => (doctorId) =>
       assignPatient(doctorId ? { doctor_id: doctorId } : {}),
+  },
+  {
+    name: "a patient again by reactivation",
+    subject: /patient/i,
+    successStatus: 200,
+    lastWrite: [patientIntakeModel, "markDoctorAssigned"],
+    prepare: async () => async (doctorId) =>
+      setAssignmentStatus(await insertInactiveAssignment(doctorId), "ACTIVE"),
   },
 ];
 
@@ -146,8 +174,8 @@ for (const assignment of ASSIGNMENTS) {
 
   test(`a rolled-back assignment of ${assignment.name} sends nothing`, async (t) => {
     const send = await assignment.prepare();
-    t.mock.method(notificationService, assignment.lastWrite, async () => {
-      throw new Error("notification failure");
+    t.mock.method(...assignment.lastWrite, async () => {
+      throw new Error("write failure");
     });
     t.mock.method(console, "error", () => {});
     useFakeTransport();
@@ -159,3 +187,17 @@ for (const assignment of ASSIGNMENTS) {
     assert.equal(sent.length, 0);
   });
 }
+
+test("deactivating a patient assignment sends nothing", async () => {
+  const assignmentId = await insertInactiveAssignment();
+  await db("doctor_patient_assignments")
+    .where({ id: assignmentId })
+    .update({ status: "ACTIVE", ended_at: null });
+  useFakeTransport();
+
+  const response = await setAssignmentStatus(assignmentId, "INACTIVE");
+  await settle();
+
+  assert.equal(response.status, 200);
+  assert.equal(sent.length, 0);
+});
