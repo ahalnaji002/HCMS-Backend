@@ -169,8 +169,8 @@ sessions were introduced have none and are rejected.
 
 Password recovery and reset are outside the current release and there are no
 password-reset request or reset endpoints. The current schema contains no
-verification-code or reset-token storage and there is no email/SMS delivery
-infrastructure. The approved future scope is a time-limited, single-use
+verification-code or reset-token storage and no reset email or SMS flow. The
+approved future scope is a time-limited, single-use
 verification mechanism delivered through an approved channel such as email or
 SMS.
 
