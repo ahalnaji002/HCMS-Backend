@@ -173,8 +173,15 @@ async function getAlertForAdmin(alertId) {
   return alert;
 }
 
+const ALERT_ASSIGNED_EMAIL = Object.freeze({
+  subject: "HCMS: Emergency Alert assigned to you",
+  text: "An Emergency Alert has been assigned to you.",
+});
+
+// The Doctor is emailed only once the assignment has committed.
 async function assignDoctorToAlert(user, alertId, doctorId, ipAddress) {
-  return db.transaction(async (trx) => {
+  let doctorEmail;
+  const assigned = await db.transaction(async (trx) => {
     const alert = await emergencyAlertModel.findByIdForUpdate(alertId, trx);
 
     if (!alert) {
@@ -204,6 +211,7 @@ async function assignDoctorToAlert(user, alertId, doctorId, ipAddress) {
         "Doctor account is not active",
       );
     }
+    doctorEmail = doctorUser.email;
 
     if (!isEmergencyEligibleSpecialization(doctor.specialization)) {
       throw new EmergencyAlertDoctorNotEligibleError(
@@ -244,6 +252,9 @@ async function assignDoctorToAlert(user, alertId, doctorId, ipAddress) {
 
     return emergencyAlertModel.findByIdWithNames(assignedAlert.id, trx);
   });
+
+  mailService.sendInBackground(() => [doctorEmail], ALERT_ASSIGNED_EMAIL);
+  return assigned;
 }
 
 async function getDoctorProfileOrThrow(userId) {
