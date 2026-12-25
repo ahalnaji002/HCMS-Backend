@@ -17,7 +17,14 @@ function createTransport(auth) {
   if (replacementTransport) return replacementTransport;
   // Tests never reach a real mail server.
   if (process.env.NODE_ENV === "test") return null;
-  return nodemailer.createTransport({ service: "gmail", auth });
+  // Port 587 with STARTTLS: some networks block 465, nodemailer's Gmail default.
+  return nodemailer.createTransport({
+    host: "smtp.gmail.com",
+    port: 587,
+    secure: false,
+    requireTLS: true,
+    auth,
+  });
 }
 
 // Addresses under .test are fictional (demo data), so only a redirect can

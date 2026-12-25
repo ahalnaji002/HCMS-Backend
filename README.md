@@ -14,6 +14,7 @@ Built with **Node.js, Express.js, MySQL, and Knex.js**, this repository contains
 - [System Architecture](#system-architecture)
 - [API Documentation](#api-documentation)
 - [Getting Started](#getting-started)
+- [Email Notifications](#email-notifications)
 - [Production Deployment](#production-deployment)
 - [Demo Data](#demo-data)
 - [Testing & Quality](#testing--quality)
@@ -39,7 +40,7 @@ Access is controlled through authentication, role-based permissions, and resourc
 - **Patient intake and coordination:** Self-reported intake, administrative review and correction requests, doctor availability and workload information, doctor–patient assignments, and per-doctor diagnoses.
 - **Clinical workflows:** Medical records, doctor-owned medical notes, treatment plans, medications, and appointments with role-appropriate access.
 - **Assistance and emergencies:** Emergency alerts, NGO assistance requests, and resource allocations.
-- **Communication:** Patient–Doctor messaging, notifications, and patient reminders.
+- **Communication:** Patient–Doctor messaging, notifications, patient reminders, and [email notifications](#email-notifications) to administrators and Doctors.
 - **Administration:** Dashboards, basic reports, activity logs, and system settings.
 - **Security and reliability:** Rate limiting on the public emergency alert, login, and registration endpoints; helmet security headers; CORS restricted to configured frontend origins; centralized error handling; startup stops with a clear message when the database is unreachable.
 
@@ -54,6 +55,7 @@ Detailed behavior, validation rules, and authorization constraints are documente
 | Database | MySQL |
 | Query builder and migrations | Knex.js, mysql2 |
 | Authentication | JSON Web Tokens (JWT), bcryptjs |
+| Email | Nodemailer (Gmail over SMTP, port 587 with STARTTLS) |
 | API documentation | OpenAPI 3, Swagger UI |
 | Security | helmet, express-rate-limit, CORS |
 | Automated testing | Node.js test runner, Supertest, built-in coverage |
@@ -165,6 +167,12 @@ ADMIN_PASSWORD=replace_with_a_private_password
 CORS_ORIGIN=
 # Reverse-proxy hop count in production, so rate limits use the client IP
 TRUST_PROXY=
+
+# Email notifications (empty = send nothing), see "Email Notifications"
+EMAIL_USER=
+EMAIL_PASS=
+APP_URL=
+EMAIL_REDIRECT_TO=
 ```
 
 Configure the additional `TEST_DB_*` values from `.env.example` before running tests. Rate limits can be tuned with the optional `RATE_LIMIT_*` variables (see the [API reference](docs/api/README.md#rate-limiting-and-http-security)). Do not commit real secrets, passwords, tokens, or your local `.env` file.
@@ -207,6 +215,28 @@ npm start
 
 The API listens on `http://localhost:3000` by default.
 
+## Email Notifications
+
+HCMS sends an email for these events only:
+
+| Event | Recipients |
+| --- | --- |
+| A new emergency alert (public or patient) | Every active administrator |
+| An administrator assigns an emergency alert | The assigned Doctor |
+| An administrator assigns a patient to a Doctor, or reactivates the assignment | That Doctor |
+
+The emails are in English, name the event and link to the site. They carry no patient data. They are sent after the change is saved; the request does not wait for the mail server, and a failure is only logged (no retry).
+
+| Setting | Notes |
+| --- | --- |
+| `EMAIL_USER`, `EMAIL_PASS` | The sending Gmail account and its [app password](https://support.google.com/accounts/answer/185833) (needs 2-Step Verification). Leave either one empty to send nothing. |
+| `APP_URL` | Address of the site the emails link to. Defaults to `http://localhost:5173`. |
+| `EMAIL_REDIRECT_TO` | Optional, for demos: every email goes to this address instead of its recipient. |
+
+Addresses ending in `.test` (the demo accounts) receive nothing unless `EMAIL_REDIRECT_TO` is set. To show the emails in a demo, set it to an inbox you can open and restart the server. With a redirect, an event with several recipients, such as a new alert with several administrators, delivers one copy per recipient to that inbox.
+
+`npm test` blanks the mail settings, so tests never send.
+
 ## Production Deployment
 
 Run with `NODE_ENV=production`, install with `npm ci --omit=dev`, and start with `npm start` (Node 22, see `engines`). The server refuses to start, and lists what is wrong, when any of these is missing:
@@ -223,6 +253,8 @@ Run with `NODE_ENV=production`, install with `npm ci --omit=dev`, and start with
 
 Optional: `DB_POOL_MAX` (default 5), `TRUST_PROXY` (e.g. `1` behind the host's proxy), `API_PUBLIC_URL` (listed in Swagger UI), `ACCESS_LOG=off` (turns off the one-line request log: method, path without query, status, duration, user id).
 
+To send [email notifications](#email-notifications), set `EMAIL_USER`, `EMAIL_PASS` and `APP_URL` (the deployed frontend address). Some hosts block outgoing SMTP, so check that a real email arrives after deploying.
+
 Run `npx knex migrate:latest --env production` before the first start and after each release. The host's health check should use `GET /api/health`, which returns 503 when the database is unreachable. On `SIGTERM` the server stops the reminder worker, finishes in-flight requests and closes the database pool.
 
 ## Demo Data
@@ -233,6 +265,8 @@ For presentations, the demo video, and local manual testing, load realistic demo
 npm run seed
 npm run seed:demo
 ```
+
+If `EMAIL_USER` and `EMAIL_PASS` are set, set `EMAIL_REDIRECT_TO` before running `seed:demo`. The script creates emergency alerts, and the administrator's address (`admin@hcms.local` by default) is not under `.test`, so it would be emailed for real. See [Email Notifications](#email-notifications).
 
 The script creates every record **through the real API** (running in-process on a local port), so all validation, authorization, and business rules apply, and notifications and activity logs are produced by the services. Dates are relative to the day the script runs, so appointments always include past and upcoming ones.
 

@@ -822,8 +822,9 @@ counter is used.
 Malformed requests return `400`; unauthenticated requests return `401`;
 wrong-role access returns `403`; missing or non-owned Reminders return `404`;
 and invalid state transitions, or creation for an Appointment that is not
-`SCHEDULED`, return `409`. Email, SMS, push, WebSockets,
-realtime delivery, filtering, and pagination are outside this API.
+`SCHEDULED`, return `409`. Reminders are not delivered by email, SMS, push or
+WebSockets, and the Reminder endpoints have no realtime delivery, filtering or
+pagination.
 
 ## Activity Logs
 
