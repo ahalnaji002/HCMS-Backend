@@ -173,6 +173,7 @@ async function cleanupIntegrationTestAccounts(
       await trx("patients").whereIn("user_id", userIds).del();
       await trx("doctors").whereIn("user_id", userIds).del();
       await trx("ngos").whereIn("user_id", userIds).del();
+      await trx("activity_logs").whereIn("user_id", userIds).del();
       await trx("users").whereIn("id", userIds).del();
     });
 

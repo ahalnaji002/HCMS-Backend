@@ -156,5 +156,5 @@ test("authorized local cleanup preserves the reserved integration-account workfl
   );
 
   assert.equal(deletedCount, 3);
-  assert.deepEqual(tracker.deletes, ["join_requests", "patients", "doctors", "ngos", "users"]);
+  assert.deepEqual(tracker.deletes, ["join_requests", "patients", "doctors", "ngos", "activity_logs", "users"]);
 });
