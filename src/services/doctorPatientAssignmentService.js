@@ -186,6 +186,7 @@ async function updateDoctorPatientAssignmentStatus(id, status, actor = null) {
     );
     if (status === "ACTIVE") {
       await patientIntakeModel.markDoctorAssigned(assignment.patient_id, trx);
+      await notificationService.notifyDoctorCarePatientAssigned(updated.id, trx);
     }
     await recordActorEvent(
       actor,

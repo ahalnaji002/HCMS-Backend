@@ -1,6 +1,7 @@
 const db = require("../config/database");
 const assistanceRequestModel = require("../models/assistanceRequestModel");
 const doctorModel = require("../models/doctorModel");
+const doctorPatientAssignmentModel = require("../models/doctorPatientAssignmentModel");
 const ngoModel = require("../models/ngoModel");
 const patientModel = require("../models/patientModel");
 const resourceAllocationModel = require("../models/resourceAllocationModel");
@@ -249,6 +250,15 @@ async function listForDoctor(user, requestId) {
     throw new ResourceAllocationForbiddenError(
       "Assistance Request was created by another Doctor",
     );
+  }
+
+  const assignment = await doctorPatientAssignmentModel.findActiveByDoctorAndPatient(
+    doctor.id,
+    assistanceRequest.patient_id,
+  );
+
+  if (!assignment) {
+    throw new ResourceAllocationForbiddenError("Active Doctor-Patient Assignment required");
   }
 
   return resourceAllocationModel.listByRequestId(requestId);
