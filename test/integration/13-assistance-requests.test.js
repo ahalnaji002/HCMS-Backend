@@ -1154,6 +1154,7 @@ test("Patient reads resources only for own Assistance Request", async () => {
 });
 
 test("Doctor reads resources only for Assistance Requests they created", async () => {
+  await insertActiveAssignment();
   const ownRequest = await insertAssistanceRequest();
   const allocation = await insertResourceAllocation(ownRequest.id);
   const otherDoctorUser = await createUser({
@@ -1410,6 +1411,7 @@ function listSubmittedRequests(user) {
 }
 
 test("Doctor lists own submitted Assistance Requests with patient and NGO names", async () => {
+  await insertActiveAssignment();
   const ngo = await getPrimaryNgoProfile();
   const unassigned = await insertAssistanceRequest({
     submitted_at: "2026-09-02 10:00:00",
@@ -1447,6 +1449,7 @@ test("Doctor lists own submitted Assistance Requests with patient and NGO names"
 });
 
 test("Doctor Assistance Requests are newest first with id as the tie-breaker", async () => {
+  await insertActiveAssignment();
   const older = await insertAssistanceRequest({ submitted_at: "2026-09-01 10:00:00" });
   const tieLow = await insertAssistanceRequest({ submitted_at: "2026-09-03 10:00:00" });
   const tieHigh = await insertAssistanceRequest({ submitted_at: "2026-09-03 10:00:00" });
@@ -1460,9 +1463,9 @@ test("Doctor Assistance Requests are newest first with id as the tie-breaker", a
   );
 });
 
-test("Doctor keeps a submitted request after the assignment ends and another Doctor does not see it", async () => {
+test("another Doctor assigned to the Patient does not see the submitter's request", async () => {
   const submitted = await insertAssistanceRequest();
-  await insertAssignment({ status: "INACTIVE", ended_at: "2026-09-19 10:00:00" });
+  await insertAssignment();
   const { user: doctorUser, profile: doctorProfile } = await createSecondDoctor();
   await insertAssignment({ doctor_id: doctorProfile.id });
 

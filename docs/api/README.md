@@ -210,7 +210,7 @@ above.
 | Method | Route | Access | Request/input | Success `data` | Important restriction |
 |---|---|---|---|---|---|
 | `POST` | `/api/doctor/patients/:patientId/assistance-requests` | `DOCTOR` | `request_type`, `description` | `assistance_request` | Requires an `ACTIVE` assignment to the Patient |
-| `GET` | `/api/doctor/assistance-requests` | `DOCTOR` | None | `assistance_requests` | Own submitted requests only |
+| `GET` | `/api/doctor/assistance-requests` | `DOCTOR` | None | `assistance_requests` | Own submitted requests, for Patients with an `ACTIVE` assignment only |
 | `GET` | `/api/patient/assistance-requests` | `PATIENT` | None | `assistance_requests` | Own requests only |
 | `GET` | `/api/patient/assistance-requests/:requestId` | `PATIENT` | `requestId` | `assistance_request` | Own request only |
 | `GET` | `/api/admin/assistance-requests` | `ADMIN` | None | `assistance_requests` | Lists all requests |
@@ -229,7 +229,7 @@ above.
 | `PATCH` | `/api/ngo/assistance-requests/:requestId/resources/:resourceId` | `NGO` | At least one editable field | `resource_allocation` | Blocked after request completion |
 | `DELETE` | `/api/ngo/assistance-requests/:requestId/resources/:resourceId` | `NGO` | Path IDs | `resource_allocation` | Blocked after request completion |
 | `GET` | `/api/patient/assistance-requests/:requestId/resources` | `PATIENT` | `requestId` | `resource_allocations` | Beneficiary Patient only |
-| `GET` | `/api/doctor/assistance-requests/:requestId/resources` | `DOCTOR` | `requestId` | `resource_allocations` | Original submitting Doctor only |
+| `GET` | `/api/doctor/assistance-requests/:requestId/resources` | `DOCTOR` | `requestId` | `resource_allocations` | Original submitting Doctor with an `ACTIVE` assignment to the Patient |
 | `GET` | `/api/admin/assistance-requests/:requestId/resources` | `ADMIN` | `requestId` | `resource_allocations` | Existing request required |
 
 **[Patient-Doctor Messaging](#patient-doctor-messaging)**
@@ -351,7 +351,9 @@ List and detail responses also include display fields `patient_name`,
 responses return the assignment columns only.
 Status updates accept `ACTIVE` or `INACTIVE`; deactivation sets `ended_at`, and
 reactivation clears it. Reactivation also requires an existing non-empty
-assignment reason.
+assignment reason, and notifies the Doctor in-app (`CARE_PATIENT_ASSIGNED`).
+While an assignment is `INACTIVE`, the Doctor's own assistance requests for that
+Patient and their resources are hidden (BR-3).
 
 Multiple historical rows may exist for a pair, but only one may be `ACTIVE`.
 Creation and reactivation enforce this transactionally and preserve history.
@@ -519,9 +521,9 @@ cannot be supplied by the client.
 `GET /api/doctor/assistance-requests` requires an authenticated `DOCTOR` and
 returns only the requests that Doctor submitted, ordered by `submitted_at DESC,
 id DESC`. Each item adds `patient_name` and `ngo_name` (`null` while
-unassigned) to the Assistance Request fields. A request stays listed after the
-Doctor's assignment to the Patient has ended; this grants no access to the
-Patient's record. A user without a Doctor profile receives `404`.
+unassigned) to the Assistance Request fields. Only requests for Patients with an
+`ACTIVE` assignment to the Doctor are listed (BR-3); the resources route
+returns `403` once the assignment has ended. A user without a Doctor profile receives `404`.
 
 Patient routes require an authenticated `PATIENT` and provide read-only access
 to that Patient's own Assistance Requests. Lists are ordered newest first by

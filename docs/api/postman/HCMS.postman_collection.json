@@ -3178,7 +3178,7 @@
                     "assistance-requests"
                   ]
                 },
-                "description": "Returns only the Assistance Requests the authenticated Doctor submitted, ordered by submitted_at descending, then by ID descending. A request stays listed after the Doctor's assignment to the Patient has ended; this grants no access to the Patient's record.\n\n\noperationId: listDoctorAssistanceRequests"
+                "description": "Returns only the Assistance Requests the authenticated Doctor submitted, ordered by submitted_at descending, then by ID descending. Only requests for Patients with an ACTIVE assignment to the Doctor are listed: a request is hidden while the assignment is ended.\n\n\noperationId: listDoctorAssistanceRequests"
               },
               "event": [
                 {
@@ -3223,7 +3223,7 @@
                     }
                   ]
                 },
-                "description": "Returns resource allocations when the authenticated Doctor submitted the Assistance Request.\n\noperationId: listDoctorAssistanceRequestResources"
+                "description": "Returns resource allocations when the authenticated Doctor submitted the Assistance Request and still has an ACTIVE assignment to the Patient (403 otherwise).\n\noperationId: listDoctorAssistanceRequestResources"
               },
               "event": [
                 {

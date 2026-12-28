@@ -1,4 +1,5 @@
 const db = require("../config/database");
+const assistanceRequestModel = require("./assistanceRequestModel");
 
 // Resolved and cancelled alerts are closed; every other status is active.
 const CLOSED_EMERGENCY_STATUSES = ["RESOLVED", "CANCELLED"];
@@ -130,7 +131,11 @@ async function getDoctorDashboard(doctorId, connection = db) {
           .where("assigned_doctor_id", doctorId)
           .whereNotIn("status", CLOSED_EMERGENCY_STATUSES),
       ),
-      count(connection("assistance_requests").where("doctor_id", doctorId)),
+      count(
+        assistanceRequestModel.whereDoctorStillAssigned(
+          connection("assistance_requests").where("doctor_id", doctorId),
+        ),
+      ),
     ]);
 
   return {

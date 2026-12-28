@@ -146,8 +146,9 @@ async function createForAssignedPatient(
   });
 }
 
-// The Doctor's own submissions. No active assignment is needed: a request stays
-// listed after the assignment ends, without opening the Patient's record.
+// The Doctor's own submissions for Patients still assigned to them (BR-3): a
+// request leaves the list when the assignment ends and returns if it is
+// reactivated.
 async function listForDoctor(user) {
   const doctor = await getDoctorOrThrow(user.id);
 

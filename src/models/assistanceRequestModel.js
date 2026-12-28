@@ -83,8 +83,21 @@ function findByIdForUpdate(requestId, connection) {
     .first();
 }
 
+// BR-3: narrows a query on assistance_requests to the Patients the submitting
+// Doctor is still assigned to.
+function whereDoctorStillAssigned(query) {
+  return query.whereExists((assignment) =>
+    assignment
+      .select("doctor_patient_assignments.id")
+      .from("doctor_patient_assignments")
+      .whereColumn("doctor_patient_assignments.doctor_id", "assistance_requests.doctor_id")
+      .whereColumn("doctor_patient_assignments.patient_id", "assistance_requests.patient_id")
+      .where("doctor_patient_assignments.status", "ACTIVE"),
+  );
+}
+
 function listByDoctorId(doctorId, connection = db) {
-  return connection("assistance_requests")
+  return whereDoctorStillAssigned(connection("assistance_requests"))
     .leftJoin("patients", "patients.id", "assistance_requests.patient_id")
     .leftJoin("users as patient_users", "patient_users.id", "patients.user_id")
     .leftJoin("ngos", "ngos.id", "assistance_requests.ngo_id")
@@ -199,6 +212,7 @@ module.exports = {
   listAll,
   listAllForAdmin,
   listByDoctorId,
+  whereDoctorStillAssigned,
   listByNgoId,
   listByPatientId,
   updateStatusConditionally,

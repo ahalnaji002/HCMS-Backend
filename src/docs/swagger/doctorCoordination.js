@@ -56,9 +56,9 @@
  *     summary: List submitted Assistance Requests
  *     description: >
  *       Returns only the Assistance Requests the authenticated Doctor submitted,
- *       ordered by submitted_at descending, then by ID descending. A request
- *       stays listed after the Doctor's assignment to the Patient has ended;
- *       this grants no access to the Patient's record.
+ *       ordered by submitted_at descending, then by ID descending. Only requests
+ *       for Patients with an ACTIVE assignment to the Doctor are listed: a
+ *       request is hidden while the assignment is ended.
  *     operationId: listDoctorAssistanceRequests
  *     security: [{ bearerAuth: [] }]
  *     responses:
@@ -96,7 +96,7 @@
  *   get:
  *     tags: [Resource Allocations]
  *     summary: List resources for Assistance Request
- *     description: Returns resource allocations when the authenticated Doctor submitted the Assistance Request.
+ *     description: Returns resource allocations when the authenticated Doctor submitted the Assistance Request and still has an ACTIVE assignment to the Patient (403 otherwise).
  *     operationId: listDoctorAssistanceRequestResources
  *     security: [{ bearerAuth: [] }]
  *     parameters:
