@@ -200,7 +200,36 @@ async function create(request, connection = db) {
   return findByIdAndPatientId(id, request.patient_id, connection);
 }
 
+// Locks an NGO's unfinished requests and returns their ids.
+function lockOpenByNgoId(ngoId, connection) {
+  return connection("assistance_requests")
+    .where({ ngo_id: ngoId })
+    .whereIn("status", ["PENDING", "UNDER_REVIEW", "APPROVED"])
+    .orderBy("id", "asc")
+    .forUpdate()
+    .pluck("id");
+}
+
+// Returns an NGO's unfinished requests to the assignment queue and returns their
+// ids. Resource Allocations stay on the request. Call inside a transaction.
+async function releaseByNgoId(ngoId, connection) {
+  const ids = await lockOpenByNgoId(ngoId, connection);
+
+  if (ids.length > 0) {
+    await connection("assistance_requests").whereIn("id", ids).update({
+      ngo_id: null,
+      status: "PENDING",
+      reviewed_at: null,
+      updated_at: connection.fn.now(),
+    });
+  }
+
+  return ids;
+}
+
 module.exports = {
+  lockOpenByNgoId,
+  releaseByNgoId,
   assignPendingToNgo,
   create,
   findById,

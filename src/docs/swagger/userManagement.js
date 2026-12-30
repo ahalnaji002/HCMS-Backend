@@ -94,6 +94,9 @@
  *       cannot change their own account or deactivate the last active Administrator.
  *       Suspending ends all of the account's sessions; re-activating does not
  *       restore them.
+ *       Suspending also returns a Doctor's unfinished Emergency Alerts and an NGO's
+ *       unfinished Assistance Requests to the assignment queue and notifies the
+ *       Administrators.
  *       The change applies from the user's next request and is recorded in the Activity Log
  *       as ACTIVATE_USER or DEACTIVATE_USER.
  *     operationId: updateUserAccountStatus

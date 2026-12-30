@@ -5,7 +5,11 @@ const treatmentAppointmentModel = require("../models/treatmentAppointmentModel")
 const treatmentMedicationModel = require("../models/treatmentMedicationModel");
 const treatmentPlanModel = require("../models/treatmentPlanModel");
 const notificationService = require("./notificationService");
-const { REFERENCE_TYPES, isClosedItem } = require("./treatmentItemRules");
+const {
+  REFERENCE_TYPES,
+  isActivePlan,
+  isClosedItem,
+} = require("./treatmentItemRules");
 const { ConflictError, ForbiddenError, NotFoundError } = require("../utils/apiErrors");
 
 class ReminderNotFoundError extends NotFoundError {
@@ -76,6 +80,8 @@ async function requirePatientReferenceOwnership(patientId, reference) {
   if (String(plan.patient_id) !== String(patientId)) {
     throw new ReminderForbiddenError("Reminder reference access forbidden");
   }
+
+  return plan;
 }
 
 async function createOwnReminder(user, reminderData) {
@@ -84,7 +90,13 @@ async function createOwnReminder(user, reminderData) {
     reminderData.type,
     reminderData.reference_id,
   );
-  await requirePatientReferenceOwnership(patient.id, reference);
+  const plan = await requirePatientReferenceOwnership(patient.id, reference);
+
+  if (!isActivePlan(plan)) {
+    throw new ReminderConflictError(
+      "Reminders can only be created for active Treatment Plans",
+    );
+  }
 
   if (isClosedItem(REFERENCE_TYPES[reminderData.type], reference)) {
     throw new ReminderConflictError(
@@ -146,9 +158,16 @@ async function canDeliver(reminder, connection) {
   const reference =
     model && (await model.findById(reminder.reference_id, connection));
 
-  return Boolean(
-    reference && !isClosedItem(reminder.reference_type, reference),
+  if (!reference || isClosedItem(reminder.reference_type, reference)) {
+    return false;
+  }
+
+  const plan = await treatmentPlanModel.findById(
+    reference.treatment_plan_id,
+    connection,
   );
+
+  return Boolean(plan && isActivePlan(plan));
 }
 
 async function deliverReminder(reminderId, currentTime = new Date()) {
