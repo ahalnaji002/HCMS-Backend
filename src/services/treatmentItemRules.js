@@ -22,6 +22,11 @@ function isClosedItem(referenceType, item) {
   );
 }
 
+// Reminders are only for items of a plan that is still being followed.
+function isActivePlan(plan) {
+  return plan.status === "ACTIVE";
+}
+
 // Call inside `writeToPlan`, so the item change and its Reminders commit or roll
 // back together. The ids are read without locking and updated by primary key:
 // an update filtered by reference would lock every pending Reminder (there is no
@@ -101,6 +106,7 @@ module.exports = {
   authorizeDoctorForPlan,
   authorizePatientForPlan,
   cancelPendingReminders,
+  isActivePlan,
   isClosedItem,
   writeToPlan,
 };

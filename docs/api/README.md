@@ -254,7 +254,7 @@ above.
 
 | Method | Route | Access | Request/input | Success `data` | Important restriction |
 |---|---|---|---|---|---|
-| `POST` | `/api/patient/reminders` | `PATIENT` | `type`, `reference_id`, `remind_at` | `reminder` | Owned reference and future local time required; appointment must be `SCHEDULED` |
+| `POST` | `/api/patient/reminders` | `PATIENT` | `type`, `reference_id`, `remind_at` | `reminder` | Owned reference and future local time required; appointment must be `SCHEDULED` and its Treatment Plan `ACTIVE` |
 | `GET` | `/api/patient/reminders` | `PATIENT` | None | `reminders` | Own rows only |
 | `GET` | `/api/patient/reminders/:reminderId` | `PATIENT` | `reminderId` | `reminder` | Own Reminder only |
 | `PATCH` | `/api/patient/reminders/:reminderId/cancel` | `PATIENT` | Empty body | `reminder` | Own `PENDING` Reminder only |
@@ -813,6 +813,12 @@ Notification is sent about the cancellation. Setting the appointment back to
 `SCHEDULED` does not revive them. Other edits, including a new appointment date,
 leave Reminders unchanged.
 
+Changing a Treatment Plan's status to `CANCELLED` or `COMPLETED` cancels the
+`PENDING` Reminders of all its medications and appointments in the same way.
+Setting the plan back to `ACTIVE` does not revive them. No Reminder can be
+created for an item of a plan that is not `ACTIVE` (`409`), and a due Reminder
+of such a plan is cancelled instead of delivered.
+
 Delivery and Notification creation share one database transaction. Delivery
 and cancellation lock and reread the Reminder, recheck its state, and use a
 conditional state update. Concurrent scans cannot duplicate Notifications,
@@ -960,6 +966,17 @@ request re-checks `account_status`, a suspended user's existing token stops
 working on their next request. Suspending also ends all of the account's
 sessions, so re-activating it requires signing in again. Each change writes an `ACTIVATE_USER` or
 `DEACTIVATE_USER` Activity Log in the same transaction.
+
+Suspending also returns the account's unfinished work to the assignment queue,
+in the same transaction:
+
+- a Doctor's `ASSIGNED` and `IN_PROGRESS` Emergency Alerts become
+  `PENDING_ASSIGNMENT` with no Doctor;
+- an NGO's `PENDING`, `UNDER_REVIEW` and `APPROVED` Assistance Requests become
+  `PENDING` with no NGO. Their Resource Allocations stay on the request.
+
+Each returned item creates the Administrator notification a new one creates. No
+email is sent. Re-activating the account does not give the work back.
 
 `GET /api/admin/users` lists accounts newest first. `search` (up to 100
 characters) matches name, email, or phone; `%` and `_` are matched literally.

@@ -67,7 +67,7 @@
  *             schema:
  *               $ref: '#/components/schemas/ErrorResponse'
  *       '409':
- *         description: The referenced Appointment is not SCHEDULED
+ *         description: The referenced Appointment is not SCHEDULED, or its Treatment Plan is not ACTIVE
  *         content:
  *           application/json:
  *             schema:

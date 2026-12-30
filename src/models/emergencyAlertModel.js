@@ -203,7 +203,38 @@ async function transitionAssignedDoctorStatus(
   return findById(alertId, connection);
 }
 
+// Locks a Doctor's unfinished alerts and returns their ids.
+function lockOpenByDoctorId(doctorId, connection) {
+  return connection("emergency_alerts")
+    .where({ assigned_doctor_id: doctorId })
+    .whereIn("status", ["ASSIGNED", "IN_PROGRESS"])
+    .orderBy("id", "asc")
+    .forUpdate()
+    .pluck("id");
+}
+
+// Returns a Doctor's unfinished alerts to the assignment queue and returns their
+// ids. Call inside a transaction.
+async function releaseByDoctorId(doctorId, connection) {
+  const ids = await lockOpenByDoctorId(doctorId, connection);
+
+  if (ids.length > 0) {
+    await connection("emergency_alerts").whereIn("id", ids).update({
+      status: "PENDING_ASSIGNMENT",
+      assigned_doctor_id: null,
+      assigned_by_admin_id: null,
+      assigned_at: null,
+      responded_at: null,
+      updated_at: connection.fn.now(),
+    });
+  }
+
+  return ids;
+}
+
 module.exports = {
+  lockOpenByDoctorId,
+  releaseByDoctorId,
   create,
   findById,
   findByIdWithNames,

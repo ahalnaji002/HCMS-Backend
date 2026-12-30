@@ -3,6 +3,12 @@ const doctorModel = require("../models/doctorModel");
 const doctorPatientAssignmentModel = require("../models/doctorPatientAssignmentModel");
 const treatmentPlanModel = require("../models/treatmentPlanModel");
 const treatmentAppointmentModel = require("../models/treatmentAppointmentModel");
+const treatmentMedicationModel = require("../models/treatmentMedicationModel");
+const {
+  REFERENCE_TYPES,
+  cancelPendingReminders,
+  isActivePlan,
+} = require("./treatmentItemRules");
 const db = require("../config/database");
 const notificationService = require("./notificationService");
 const { BadRequestError, ForbiddenError, NotFoundError } = require("../utils/apiErrors");
@@ -207,6 +213,16 @@ async function updateForAssignedPatient(
       treatmentPlanData,
       trx,
     );
+
+    if (!isActivePlan(updatedPlan)) {
+      const medications = await treatmentMedicationModel.listByPlanId(planId, trx);
+      for (const medication of medications) {
+        await cancelPendingReminders(REFERENCE_TYPES.MEDICATION, medication.id, trx);
+      }
+      for (const appointment of lockedAppointments) {
+        await cancelPendingReminders(REFERENCE_TYPES.APPOINTMENT, appointment.id, trx);
+      }
+    }
 
     await notificationService.notifyTreatmentPlanUpdated(updatedPlan.id, trx);
     await recordActorEvent(actor, "UPDATE_TREATMENT_PLAN", updatedPlan.id, trx);

@@ -3,6 +3,10 @@ const userModel = require("../models/userModel");
 const ngoModel = require("../models/ngoModel");
 const userSessionModel = require("../models/userSessionModel");
 const activityLogService = require("./activityLogService");
+const notificationService = require("./notificationService");
+const assistanceRequestModel = require("../models/assistanceRequestModel");
+const doctorModel = require("../models/doctorModel");
+const emergencyAlertModel = require("../models/emergencyAlertModel");
 const { ConflictError, NotFoundError } = require("../utils/apiErrors");
 
 // FR-10.1 / FR-10.2: Administrator user and organization management.
@@ -47,6 +51,43 @@ function listNgos({ filters }) {
   return ngoModel.listForAdmin(filters);
 }
 
+// Their own status updates lock the item first and then, through the Activity
+// Log foreign key, their users row. Suspension takes the same order so the two
+// cannot deadlock.
+async function lockOpenWork(user, trx) {
+  if (user?.role === "DOCTOR") {
+    const doctor = await doctorModel.findByUserId(user.id, trx);
+    if (doctor) await emergencyAlertModel.lockOpenByDoctorId(doctor.id, trx);
+  }
+
+  if (user?.role === "NGO") {
+    const ngo = await ngoModel.findByUserId(user.id, trx);
+    if (ngo) await assistanceRequestModel.lockOpenByNgoId(ngo.id, trx);
+  }
+}
+
+// A suspended Doctor or NGO cannot act, so their unfinished work goes back to
+// the queue for an administrator to assign again.
+async function releaseOpenWork(user, trx) {
+  if (user.role === "DOCTOR") {
+    const doctor = await doctorModel.findByUserId(user.id, trx);
+    if (!doctor) return;
+
+    for (const id of await emergencyAlertModel.releaseByDoctorId(doctor.id, trx)) {
+      await notificationService.notifyAdmins("ADMIN_EMERGENCY_ALERT_CREATED", id, trx);
+    }
+  }
+
+  if (user.role === "NGO") {
+    const ngo = await ngoModel.findByUserId(user.id, trx);
+    if (!ngo) return;
+
+    for (const id of await assistanceRequestModel.releaseByNgoId(ngo.id, trx)) {
+      await notificationService.notifyAdmins("ADMIN_ASSISTANCE_REQUEST_CREATED", id, trx);
+    }
+  }
+}
+
 async function updateUserAccountStatus(adminUser, userId, nextStatus, ipAddress) {
   return db.transaction(async (trx) => {
     // Suspending an administrator locks every active administrator row (in
@@ -56,6 +97,7 @@ async function updateUserAccountStatus(adminUser, userId, nextStatus, ipAddress)
     if (target?.role === "ADMIN" && nextStatus === "SUSPENDED") {
       await userModel.countActiveAdminsForUpdate(trx);
     }
+    if (nextStatus === "SUSPENDED") await lockOpenWork(target, trx);
 
     const user = await userModel.findByIdForUpdate(userId, trx);
 
@@ -99,6 +141,7 @@ async function updateUserAccountStatus(adminUser, userId, nextStatus, ipAddress)
     // Ended for good: re-activating the account does not bring them back.
     if (nextStatus === "SUSPENDED") {
       await userSessionModel.deleteByUserId(user.id, {}, trx);
+      await releaseOpenWork(user, trx);
     }
 
     await activityLogService.recordEvent(
